@@ -1,4 +1,4 @@
-# בתרמיל ובמקל — betarmil uvemakel 0.7
+# בתרמיל ובמקל — 0.7
 
 ## הפעלה
 חלצו את כל החבילה, העתיקו לתיקיית `fonts` את `yiddishkeit-bold-fm.otf` ואת `sigalit-regular-fm.otf` ופתחו `index.html`. ניתן גם להעלות את כל התיקייה ל-GitHub Pages. אין צורך במפתחות API או בחיבור לרשת להפעלה.
