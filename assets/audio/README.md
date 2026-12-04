@@ -1,0 +1,1 @@
+User-supplied original files, packaged for this development version. See data/audio-config.js for paths, volumes, and writing durations. To replace a sound, keep the same filename or change the config; null disables a path. The music is intentionally included unmodified. Confirm redistribution permissions before publishing.
