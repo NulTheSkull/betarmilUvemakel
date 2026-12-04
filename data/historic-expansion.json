@@ -1,0 +1,422 @@
+[
+  {
+    "name": "שילה הקדומה",
+    "osmId": "historic-912408895",
+    "sourceName": "שילה הקדומה",
+    "layer": "pois_a",
+    "region": "territories"
+  },
+  {
+    "name": "קומראן",
+    "osmId": "historic-611895589",
+    "sourceName": "קומראן",
+    "layer": "pois_a",
+    "region": "territories"
+  },
+  {
+    "name": "שומרון העתיקה (סבסטיה)",
+    "osmId": "historic-265619990",
+    "sourceName": "גן לאומי שומרון (סבסטיה)",
+    "layer": "pois_a",
+    "region": "territories"
+  },
+  {
+    "name": "הרודיון",
+    "osmId": "historic-431633653",
+    "sourceName": "הרודיון",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "תל יריחו",
+    "osmId": "historic-458057319",
+    "sourceName": "תל יריחו",
+    "layer": "pois_a",
+    "region": "territories"
+  },
+  {
+    "name": "ארמון הישאם",
+    "osmId": "historic-1457011728",
+    "sourceName": "قصر هشام",
+    "layer": "pois_a",
+    "region": "territories"
+  },
+  {
+    "name": "כנסיית המולד",
+    "osmId": "historic-550081368",
+    "sourceName": "كنيسة المهد",
+    "layer": "pofw_a",
+    "region": "territories"
+  },
+  {
+    "name": "מערת המכפלה",
+    "osmId": "historic-1302827171",
+    "sourceName": "מערת המכפלה",
+    "layer": "pois_a",
+    "region": "territories"
+  },
+  {
+    "name": "נבי מוסא",
+    "osmId": "historic-280964821",
+    "sourceName": "النبي موسى",
+    "layer": "pofw_a",
+    "region": "territories"
+  },
+  {
+    "name": "נבי סמואל",
+    "osmId": "historic-12645553601",
+    "sourceName": "נבי סמואל",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "מבצר הורקניה",
+    "osmId": "historic-703357096",
+    "sourceName": "מבצר הורקניה",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "מנזר מרטיריוס",
+    "osmId": "historic-4630433734",
+    "sourceName": "מנזר מרטיריוס",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "תל רומיידה",
+    "osmId": "historic-1258388380",
+    "sourceName": "تل الرميدة",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "האתר הארכיאולוגי בהר עיבל",
+    "osmId": "historic-4974025556",
+    "sourceName": "מזבח הר עיבל",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "תל א־נצבה",
+    "osmId": "historic-2675850287",
+    "sourceName": "Tel A-Nasbe",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "אתר חלום יעקב",
+    "osmId": "historic-353156185",
+    "sourceName": "אתר חלום יעקב",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "מנהרת בלעמה",
+    "osmId": "historic-2159466313",
+    "sourceName": "نفق بلعمة",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "דיר סמעאן",
+    "osmId": "historic-4284381604",
+    "sourceName": "أثار دير سمعان",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "בית הכנסת העתיק בבית אלפא",
+    "osmId": "historic-1475115327",
+    "sourceName": "בית הכנסת העתיק בית אלפא",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "כוכב הירדן",
+    "osmId": "historic-121527147",
+    "sourceName": "כוכב הירדן",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "תל אפק (אנטיפטריס)",
+    "osmId": "historic-247532189",
+    "sourceName": "תל אפק",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "תל אפק (עמק עכו)",
+    "osmId": "historic-205774430",
+    "sourceName": "תל אפק",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "תל אכזיב",
+    "osmId": "historic-278475740",
+    "sourceName": "תל אכזיב",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "חצר תל חי",
+    "osmId": "historic-140001019",
+    "sourceName": "מוזיאון תל חי",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "מוזיאון אסירי המחתרות בעכו",
+    "osmId": "historic-2056819879",
+    "sourceName": "מוזיאון אסירי המחתרות",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "היכל העצמאות",
+    "osmId": "historic-3638085126",
+    "sourceName": "היכל העצמאות",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "מחנה המעצר בלטרון",
+    "osmId": "historic-5736887804",
+    "sourceName": "מחנה המעצר בלטרון",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "תל עזקה",
+    "osmId": "historic-278478411",
+    "sourceName": "תל עזקה",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "חורבת קייאפה",
+    "osmId": "historic-2365417887",
+    "sourceName": "חורבת קייאפה",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "תל קסילה",
+    "osmId": "historic-81848412",
+    "sourceName": "תל קסילה",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "תל אשדוד",
+    "osmId": "historic-278473109",
+    "sourceName": "תל אשדוד",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "תל רחוב",
+    "osmId": "historic-278472850",
+    "sourceName": "תל רחוב",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "תל חפר",
+    "osmId": "historic-138932962",
+    "sourceName": "תל חפר",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "תל גמה",
+    "osmId": "historic-278471055",
+    "sourceName": "תל גמה",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "תל שרע",
+    "osmId": "historic-2295479949",
+    "sourceName": "תל שרע",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "כפר נחום העתיקה",
+    "osmId": "historic-551062314",
+    "sourceName": "כפר נחום",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "תל צפית",
+    "osmId": "historic-4053615069",
+    "sourceName": "תל צפית",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "גמלא",
+    "osmId": "historic-1596307984",
+    "sourceName": "גמלא",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "מקווה ישראל",
+    "osmId": "historic-1004703155",
+    "sourceName": "בית הספר החקלאי מקווה ישראל",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "אפולוניה",
+    "osmId": "historic-685115758",
+    "sourceName": "מבצר אפולוניה",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "עיר דוד",
+    "osmId": "historic-147608623",
+    "sourceName": "עיר דוד",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "מגדל דוד",
+    "osmId": "historic-136164",
+    "sourceName": "מגדל דוד",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "חורבת עתרי",
+    "osmId": "historic-374812677",
+    "sourceName": "חורבת עתרי",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "מערות נחל מערות",
+    "osmId": "historic-1562953714",
+    "sourceName": "מערות נחל מערות",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "תל יקנעם",
+    "osmId": "historic-571400096",
+    "sourceName": "תל יקנעם",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "גשר הישנה",
+    "osmId": "historic-12493054502",
+    "sourceName": "נהריים בגשר",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "צריף בן גוריון",
+    "osmId": "historic-91122496",
+    "sourceName": "צריף בן גוריון",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "גבעת התחמושת",
+    "osmId": "historic-280268893",
+    "sourceName": "גבעת התחמושת",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "מצודת יואב",
+    "osmId": "historic-20185195",
+    "sourceName": "מצודת יואב",
+    "layer": "pois_a",
+    "region": "israel"
+  },
+  {
+    "name": "מצודת כ״ח",
+    "osmId": "historic-857613430",
+    "sourceName": "מצודת כח",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "כנסיית הבשורה",
+    "osmId": "historic-97417380",
+    "sourceName": "כנסיית הבשורה",
+    "layer": "pofw_a",
+    "region": "israel"
+  },
+  {
+    "name": "פסיפס לוד",
+    "osmId": "historic-4315645107",
+    "sourceName": "פסיפס לוד",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "בית הכנסת העתיק במירון",
+    "osmId": "historic-1339470927",
+    "sourceName": "בית הכנסת העתיק של מירון",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "בית הכנסת העתיק במוצא",
+    "osmId": "historic-3546614425",
+    "sourceName": "בית הכנסת העתיק במוצא",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "קרוקודילופוליס",
+    "osmId": "historic-3644571093",
+    "sourceName": "Crocodilopolis",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "אמאוס ניקופוליס",
+    "osmId": "historic-3351713781",
+    "sourceName": "אמאוס ניקופוליס",
+    "layer": "pois",
+    "region": "territories"
+  },
+  {
+    "name": "בית עיטאב",
+    "osmId": "historic-1212457265",
+    "sourceName": "בית עיטאב",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "תל עדולם",
+    "osmId": "historic-278474103",
+    "sourceName": "תל עדולם",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "אל־אחוואט",
+    "osmId": "historic-1450796868",
+    "sourceName": "אל-אחוואט",
+    "layer": "pois",
+    "region": "israel"
+  },
+  {
+    "name": "תל אל־פול",
+    "osmId": "historic-2711385998",
+    "sourceName": "תל אל-פול",
+    "layer": "pois",
+    "region": "israel"
+  }
+]

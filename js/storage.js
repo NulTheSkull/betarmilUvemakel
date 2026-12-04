@@ -1,0 +1,2 @@
+// Storage adapter: a future account service can replace this implementation.
+window.Store={get(key,fallback){try{return JSON.parse(localStorage.getItem('betarmil.v2.'+key))??fallback}catch{return fallback}},set(key,value){try{localStorage.setItem('betarmil.v2.'+key,JSON.stringify(value));return true}catch{return false}},add(record){const all=this.get('records',[]);all.unshift(record);return this.set('records',all.slice(0,100))}};

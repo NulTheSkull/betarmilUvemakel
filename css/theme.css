@@ -1,0 +1,4 @@
+/* Change only these declarations to restyle the entire game. */
+@font-face{font-family:Yiddishkeit;src:url('../fonts/yiddishkeit-bold-fm.otf') format('opentype');font-display:swap}
+@font-face{font-family:Sigalit;src:url('../fonts/sigalit-regular-fm.otf') format('opentype');font-display:swap}
+:root{--font-display:Yiddishkeit,David,'Times New Roman',serif;--font-text:Sigalit,David,Arial,sans-serif;--paper:#eee6cd;--panel:#f1e9d4;--ochre:#c9ac79;--sea:#8da5a4;--green:#657b5c;--ink:#2b2a22;--muted:#675e4c;--line:#8d7d5f;--error:#994b3b;--grain-opacity:.14;--print-softness:.43px;--ink-opacity:.96;--line-width:.8px;--hud-gap:22px}

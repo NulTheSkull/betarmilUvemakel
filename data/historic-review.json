@@ -1,0 +1,162 @@
+[
+  {
+    "name": "קיסריה העתיקה",
+    "osmId": "historic-266828122",
+    "parkCrossReference": [
+      "עתיקות קיסריה"
+    ]
+  },
+  {
+    "name": "תל ערד",
+    "osmId": "historic-278473085",
+    "parkCrossReference": [
+      "תל ערד"
+    ]
+  },
+  {
+    "name": "תל בית שאן",
+    "osmId": "historic-278473693",
+    "parkCrossReference": [
+      "בית-שאן"
+    ]
+  },
+  {
+    "name": "תל לכיש",
+    "osmId": "historic-278477408",
+    "parkCrossReference": [
+      "תל-לכיש"
+    ]
+  },
+  {
+    "name": "בית גוברין",
+    "osmId": "historic-2130368535",
+    "parkCrossReference": [
+      "בית גוברין"
+    ]
+  },
+  {
+    "name": "חוות כנרת",
+    "osmId": "historic-6579542885",
+    "parkCrossReference": []
+  },
+  {
+    "name": "מבצר מונפור",
+    "osmId": "historic-29990335",
+    "parkCrossReference": [
+      "מונפור"
+    ]
+  },
+  {
+    "name": "מצדה",
+    "osmId": "historic-32231475",
+    "parkCrossReference": [
+      "מצדה"
+    ]
+  },
+  {
+    "name": "תל גזר",
+    "osmId": "historic-85704060",
+    "parkCrossReference": [
+      "תל-גזר"
+    ]
+  },
+  {
+    "name": "שבטה",
+    "osmId": "historic-89820160",
+    "parkCrossReference": [
+      "שבטה"
+    ]
+  },
+  {
+    "name": "תל באר שבע",
+    "osmId": "historic-96320718",
+    "parkCrossReference": [
+      "תל באר-שבע"
+    ]
+  },
+  {
+    "name": "מגדל צדק",
+    "osmId": "historic-131880744",
+    "parkCrossReference": [
+      "מגדל אפק",
+      "מגדל אפק הרחבה"
+    ]
+  },
+  {
+    "name": "מחנה המעפילים בעתלית",
+    "osmId": "historic-132578467",
+    "parkCrossReference": []
+  },
+  {
+    "name": "מבצר נמרוד",
+    "osmId": "historic-165391691",
+    "parkCrossReference": [
+      "מבצר נמרוד"
+    ]
+  },
+  {
+    "name": "תל חצור",
+    "osmId": "historic-230115066",
+    "parkCrossReference": [
+      "חצור"
+    ]
+  },
+  {
+    "name": "ממשית",
+    "osmId": "historic-305409531",
+    "parkCrossReference": [
+      "ממשית"
+    ]
+  },
+  {
+    "name": "תל דור",
+    "osmId": "historic-367010924",
+    "parkCrossReference": [
+      "ים דור הבונים",
+      "תל דור"
+    ]
+  },
+  {
+    "name": "סוסיתא",
+    "osmId": "historic-372451642",
+    "parkCrossReference": [
+      "סוסיתא"
+    ]
+  },
+  {
+    "name": "תל מגידו",
+    "osmId": "historic-394787428",
+    "parkCrossReference": [
+      "תל מגידו"
+    ]
+  },
+  {
+    "name": "כורזים",
+    "osmId": "historic-734139727",
+    "parkCrossReference": [
+      "כורזין"
+    ]
+  },
+  {
+    "name": "מבצר יחיעם",
+    "osmId": "historic-944203508",
+    "parkCrossReference": [
+      "מבצר יחיעם",
+      "נחל יחיעם"
+    ]
+  },
+  {
+    "name": "עבדת",
+    "osmId": "historic-1562945816",
+    "parkCrossReference": [
+      "עבדת"
+    ]
+  },
+  {
+    "name": "בית שערים",
+    "osmId": "historic-1562985327",
+    "parkCrossReference": [
+      "בית שערים"
+    ]
+  }
+]

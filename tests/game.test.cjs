@@ -1,0 +1,38 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert');
+const elements=new Map();let radios=[];
+function element(id=''){return {id,children:[],hidden:false,checked:false,disabled:false,value:'',textContent:'',style:{},dataset:{},append(...a){this.children.push(...a);for(const x of a)if(x.name==='difficulty')radios.push(x)},replaceChildren(){this.children=[]},setAttribute(){},addEventListener(){},showModal(){this.open=true},close(){this.open=false},querySelector(){return null}}}
+const $=id=>{if(!elements.has(id))elements.set(id,element(id));return elements.get(id)};
+const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s){this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
+for(const f of ['data/cbs2025.js','data/settlements.js','data/facts.js','data/overviews.js','data/learning.js','js/journal.js','js/game.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+assert.equal(run('pool(settings).length'),39);assert.equal(run('pool({...settings,settler:true}).length'),557);assert.equal(run('pool({...settings,difficulty:"hard"}).some(s=>s.id==="degania")'),true);assert.equal(run('pool({...settings,difficulty:"easy"}).some(s=>s.id==="degania")'),false);assert.equal(run('pool({...settings,guide:true}).some(s=>s.id==="historic-394787428")'),true);
+run('start()');run('pick(game.pool[1]);pick(game.pool[1]);pick(game.pool[1]);');assert.equal(run('game.mistakes'),3);assert.equal(run('map.reveals.length'),1);run('pick(game.pool[2])');assert.equal(run('game.mistakes'),3);run('pick(game.pool[0])');assert.equal(run('game.index'),1);assert.equal(run('game.points'),0);assert.equal(run('game.wrong.length'),0);run('while(!game.done)pick(game.pool[game.index])');assert.equal(run('game.first'),38);assert.equal(run('Store.data.records.length'),1);assert.ok(run('Store.data.records[0].score<100'));
+run('start();while(!game.done)pick(game.pool[game.index])');assert.equal(run('Store.data.records[1].score'),100);
+run('settings.relaxed=true;settings.settler=true;start();pick(game.pool[0])');assert.equal(run('game.clock'),null);assert.equal(run('game.locked'),true);assert.equal($('factDialog').open,true);run('while(!game.done){next();if(!game.done)pick(game.pool[game.index])}');assert.equal(run('Store.data.records[2].score'),null);assert.equal(run('Store.data.records[2].time'),null);
+console.log('PASS: pool selection, mode combinations, three-strike reveal, per-question reset, perfect score, relaxed facts, history');
+
+run('showFact(SETTLEMENTS.find(s=>s.id==="jerusalem"))');const previous=$('factText').textContent;assert.ok($('factSourceLink').href.startsWith('https://'));run('showFact(SETTLEMENTS.find(s=>s.id==="jerusalem"))');assert.notEqual($('factText').textContent,previous);console.log('PASS: sourced facts rotate, source links');
+assert.deepEqual(JSON.parse(run('JSON.stringify(countOptions(settings))')),[25,50,75,100,'all']);
+for(const [mode,expected] of Object.entries({easy:[10,20,30],big:[10,25,50,75],medium:[25,50,75,100],hard:[25,50,100,250],guide:[10,25,50,75],settler:[25,50,75,100]})){
+ const s=JSON.stringify({difficulty:['settler','guide'].includes(mode)?'easy':mode,settler:mode==='settler',guide:mode==='guide',counts:{[mode]:expected[0]}});
+ assert.deepEqual(JSON.parse(run(`JSON.stringify(countOptions(${s}))`)),[...expected,'all']);
+ assert.equal(run(`samplePool(${s}).length`),expected[0]);
+ assert.equal(run(`new Set(samplePool(${s}).map(p=>p.id)).size`),expected[0]);
+}
+run('settings={...settings,settler:false,guide:true,difficulty:"easy",counts:{guide:10},relaxed:false};start()');assert.equal(run('game.pool.length'),10);assert.equal(run('unit(game.mode)'),'אתרים היסטוריים');assert.equal(run('game.pool.every(s=>s.type==="אתר היסטורי")'),true);run('while(!game.done)pick(game.pool[game.index])');assert.equal(run('Store.data.records.at(-1).count'),10);assert.equal(run('Store.data.records.at(-1).unit'),'אתרים היסטוריים');
+run('settings.spectator=true;preview()');assert.equal(run('map.p.length'),83);assert.equal(run('map.spectator'),true);assert.equal($('startPanel').hidden,true);assert.equal($('stats').hidden,true);run('start()');assert.equal(run('game'),null);
+run('settings={...settings,guide:false,difficulty:"easy",counts:{easy:10}};preview()');assert.equal(run('map.p.length'),39);run('settings.spectator=false;preview()');assert.equal(run('map.p.length'),10);assert.equal($('startPanel').hidden,false);
+run('syncSettings();$("guide").checked=true;$("guide").onchange()');assert.equal($('settler').checked,false);assert.ok(radios.every(r=>r.disabled));run('$("settler").checked=true;$("settler").onchange()');assert.equal($('guide').checked,false);assert.ok(radios.every(r=>r.disabled));run('$("settler").checked=false;$("settler").onchange()');assert.ok(radios.every(r=>!r.disabled));
+console.log('PASS: six count scales, unique samples, historical-only mode, full spectator pool, mutually exclusive modes');
+
+assert.equal(run('pool({...settings,settler:false,guide:true}).length'),83);assert.equal(run('pool({...settings,settler:false,guide:true}).filter(s=>s.region==="territories").length'),19);assert.ok(run('pool({...settings,settler:true,guide:false}).every(s=>s.type!=="אתר היסטורי")'));console.log('PASS: expanded historical sites, West Bank included, settler mode excludes historic sites');
+
+run('settings={...settings,settler:false,guide:false,spectator:false,relaxed:false,difficulty:"easy",showClock:true};start()');
+run('pick(game.pool[0]); globalThis.savedGame=game; $("showClock").checked=false; $("showClock").onchange()');
+assert.equal(run('game===savedGame'),true);assert.equal(run('game.index'),1);assert.equal($('timeStat').hidden,true);assert.notEqual(run('game.clock'),null);
+run('$("showClock").checked=true;$("showClock").onchange()');assert.equal($('timeStat').hidden,false);
+run('journalTab(true)');assert.equal($('journalDataPanel').hidden,true);assert.equal($('journalStampsPanel').hidden,false);run('journalTab(false)');assert.equal($('journalDataPanel').hidden,false);
+assert.equal(run('SETTLEMENTS.filter(s=>s.type!=="אתר היסטורי").every(s=>ATLAS_LEARNING.facts[s.id]?.length>=2&&ATLAS_LEARNING.overviews[s.id])'),true);
+assert.equal(run('SETTLEMENTS.filter(s=>s.type==="אתר היסטורי").every(s=>ATLAS_LEARNING.sites[s.id])'),true);
+run('showFact(SETTLEMENTS.find(s=>s.id==="historic-394787428"))');assert.equal($('factHeading').textContent,'על המקום');
+console.log('PASS: clock display preserves active session and timing, journal tabs, full data-derived learning coverage, fixed historic summary');
