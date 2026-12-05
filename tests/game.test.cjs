@@ -6,7 +6,7 @@ $('detailToggle').setAttribute('aria-controls','detailWrap');
 $('historyToggle').setAttribute('aria-controls','historyWrap');
 $('cancelReset').dataset.close='resetDialog';
 $('resultsBack').dataset.close='resultsDialog';
-const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:s==='[data-close]'?[$('cancelReset'),$('resultsBack')]:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s){this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
+const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:s==='[data-close]'?[$('cancelReset'),$('resultsBack')]:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s,visible=true){if(visible)this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
 for(const f of ['data/cbs2025.js','data/settlements.js','data/facts.js','data/overviews.js','data/learning.js','js/journal.js','js/game.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('pool(settings).length'),39);assert.equal(run('pool({...settings,settler:true}).length'),557);assert.equal(run('pool({...settings,difficulty:"hard"}).some(s=>s.id==="degania")'),true);assert.equal(run('pool({...settings,difficulty:"easy"}).some(s=>s.id==="degania")'),false);assert.equal(run('pool({...settings,guide:true}).some(s=>s.id==="historic-394787428")'),true);
@@ -82,6 +82,46 @@ for(const [buttonId,panelId] of [['detailToggle','detailWrap'],['historyToggle',
 }
 console.log('PASS: repeated opening and closing of results and journey history');
 console.log('PASS: Beta 1.2 settings, About version and legacy history labels');
+
+run('closeDialog("factDialog");closeDialog("resultsDialog");settings={...settings,settler:false,guide:false,difficulty:"easy",counts:{easy:10},relaxed:true};start()');
+const completedBeforeRetiring=run('Journal.snapshot().s.sessions');
+const recordsBeforeRetiring=run('Store.data.records.length');
+assert.equal($('retireJourney').hidden,false);
+run('globalThis.retirePlace=game.pool[0];globalThis.previousSeen=Journal.snapshot().s.seen[retirePlace.id]||0;pick(game.pool[1]);pick(retirePlace)');
+assert.equal($('factDialog').open,true);
+assert.equal($('retireFact').hidden,false);
+$('retireFact').onclick();
+assert.equal($('factDialog').open,false);
+assert.equal($('resultsDialog').open,true);
+assert.equal($('resultsTitle').textContent,'סיכום המסע עד כה');
+assert.equal($('detailToggle').getAttribute('aria-expanded'),'true');
+assert.equal($('resultTotals').hidden,true);
+assert.equal($('recordStamp').hidden,true);
+assert.equal($('retireJourney').hidden,true);
+assert.equal($('startPanel').hidden,false);
+assert.equal(run('game.done && !map.active'),true);
+assert.equal(run('Journal.snapshot().s.seen[retirePlace.id]'),run('previousSeen+1'));
+assert.equal(run('Journal.snapshot().s.sessions'),completedBeforeRetiring);
+assert.equal(run('Store.data.records.length'),recordsBeforeRetiring);
+const summaryValues=()=>Object.fromEntries($('resultDetails').children[0].children.map(item=>item.children.map(child=>child.textContent)));
+assert.equal(summaryValues()['יישובים שנמצאו'],'1');
+assert.equal(summaryValues()['טעויות'],'1');
+assert.ok(!Object.hasOwn(summaryValues(),'דיוק משוקלל'));
+
+$('resultsBack').onclick();
+$('start').onclick();
+run('pick(game.pool[1]);pick(game.pool[1]);pick(game.pool[1])');
+$('retireJourney').onclick();
+assert.equal(summaryValues()['יישובים שנמצאו'],'0');
+assert.equal(summaryValues()['נקודות שנחשפו'],'1');
+assert.equal(summaryValues()['טעויות'],'3');
+assert.equal(run('Store.data.records.length'),recordsBeforeRetiring);
+$('resultsBack').onclick();
+run('settings.relaxed=false;start()');
+assert.equal($('retireJourney').hidden,true);
+$('retireJourney').onclick();
+assert.equal(run('game.done'),false);
+console.log('PASS: relaxed retirement from the fact or map shows partial data without scoring or recording a completed journey');
 
 const dataPanel=html.match(/<section id="journalDataPanel"[\s\S]*?<\/section>/)[0];
 const stampsPanel=html.match(/<section id="journalStampsPanel"[\s\S]*?<\/section>/)[0];

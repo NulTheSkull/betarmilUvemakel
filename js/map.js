@@ -121,7 +121,7 @@ window.AtlasMap=class{
  updateSizes(same){this.same=same;this.render()}
  found(s,duration=0){const it=this.byId.get(s.id);if(it){it.reveal=false;it.wrongUntil=0;it.writeStart=performance.now();it.writeUntil=it.writeStart+duration;}this.hover=null;this.keyIndex=-1;this.render()}
  wrong(s){const it=this.byId.get(s.id);if(it)it.wrongUntil=performance.now()+480;this.render()}
- reveal(s){const it=this.byId.get(s.id);if(it)it.reveal=true;this.render()}
+ reveal(s,visible=true){const it=this.byId.get(s.id);if(it)it.reveal=visible;this.render()}
  nearest(x,y,target=null,touch=false,includeFound=false){
   let direct=null,near=null,targetNear=null;
   for(const it of this.items){
