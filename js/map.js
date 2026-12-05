@@ -1,7 +1,7 @@
 // Fast atlas renderer: pre-rendered local raster backgrounds + screen-space points.
 const ATLAS_ANSWERED_INK='#756D61';
-const ATLAS_RIPPLE_INK='#302e28';
-const ATLAS_ARROW_BLUE='#4c879b';
+const ATLAS_HINT_INK='#302e28';
+const ATLAS_ARROW_DELAY=330;
 window.AtlasMap=class{
  constructor(onPick){
   this.el=document.querySelector('#map');this.canvas=document.querySelector('#atlasCanvas');this.ctx=this.canvas.getContext('2d',{alpha:false});this.onPick=onPick;
@@ -50,12 +50,26 @@ window.AtlasMap=class{
   let animate=this.drawHint(c,w,h,t);
   // Draw only visible points. No individual DOM positioning, filters or SVG paths per frame.
   const reduced=this.reducedMotion(),targetId=this.getTarget?.()?.id;
-  for(const it of this.items){const x=it.xy[0]*this.z+this.x,y=it.xy[1]*this.z+this.y;if(x<-20||x>w+20||y<-20||y>h+20)continue;let r=this.dot(it.s)/2;if(this.isHovered(it))r*=1.32;const wrong=it.s.id!==targetId&&it.wrongUntil>t,alert=it.reveal||wrong;
+  const markers=[];
+  for(const it of this.items){
+   const [x,y]=this.screenPoint(it);
+   if(x<-20||x>w+20||y<-20||y>h+20)continue;
+   let r=this.dot(it.s)/2;
+   if(this.isHovered(it))r*=1.32;
+   const wrong=it.s.id!==targetId&&it.wrongUntil>t;
    if(!reduced&&it.celebrateAt!==undefined){
     const jump=Math.max(0,1-(t-it.celebrateAt)/340);
     r*=1+.55*Math.sin(Math.PI*Math.min(1,jump));
    }
-   if(alert){animate=animate||wrong||!reduced;c.beginPath();c.arc(x,y,r+3+(reduced?0:2*Math.sin(t/100)),0,Math.PI*2);c.fillStyle='#994b3b55';c.fill()}
+   markers.push({it,x,y,r,wrong});
+   // Paint halos under every dot, so a nearby wrong guess cannot tint another marker.
+   if(it.reveal||wrong){
+    animate=animate||wrong||!reduced;
+    c.beginPath();c.arc(x,y,r+3+(reduced?0:2*Math.sin(t/100)),0,Math.PI*2);
+    c.fillStyle='#994b3b55';c.fill();
+   }
+  }
+  for(const {it,x,y,r,wrong} of markers){
    const answered=it.s.found&&!this.spectator;
    c.beginPath();c.arc(x,y,r,0,Math.PI*2);
    c.fillStyle=answered?ATLAS_ANSWERED_INK:wrong||it.reveal&&(reduced||Math.sin(t/125)>.1)?'#994b3b':'#292820';
@@ -78,7 +92,7 @@ window.AtlasMap=class{
  }
  ring(c,x,y,radius,alpha,width){
   c.globalAlpha=alpha;
-  c.strokeStyle=ATLAS_RIPPLE_INK;
+  c.strokeStyle=ATLAS_HINT_INK;
   c.lineWidth=width;
   c.beginPath();
   c.arc(x,y,radius,0,Math.PI*2);
@@ -89,14 +103,14 @@ window.AtlasMap=class{
   if(!hint)return false;
   const [x,y]=this.screenPoint(hint.item);
   const age=t-hint.start;
-  const reduced=this.reducedMotion();
+  const reduced=this.reducedMotion(),revealed=hint.item.reveal;
   const bottom=h-this.navigationHeight();
   const visible=x>=0&&x<=w&&y>=0&&y<=bottom;
   const ringStart=this.dot(hint.item.s)*.66+9;
   c.save();
-  if(reduced&&visible&&age<850)this.ring(c,x,y,ringStart,.85,2);
+  if(reduced&&revealed&&visible&&age<850)this.ring(c,x,y,ringStart,.85,2);
   if(!reduced){
-   for(let i=0;i<3;i++){
+   for(let i=0;revealed&&i<3;i++){
     const p=(age-i*130)/720;
     if(p>=0&&p<1)this.ring(c,x,y,ringStart+78*p,.92*(1-p),2.8-p*1.6);
    }
@@ -107,8 +121,8 @@ window.AtlasMap=class{
    }
   }
   c.restore();
-  if(!visible&&age>=330)this.drawOffscreenArrow(c,x,y,w,bottom,age,reduced);
-  return age<(reduced?850:1310)||(!visible&&!reduced);
+  if(revealed&&!visible&&age>=ATLAS_ARROW_DELAY)this.drawOffscreenArrow(c,x,y,w,bottom,age,reduced);
+  return reduced?revealed&&age<850:age<1310||revealed&&!visible;
  }
  drawOffscreenArrow(c,x,y,w,h,age,reduced){
   const centerX=w/2,centerY=h/2,dx=x-centerX,dy=y-centerY;
@@ -117,7 +131,7 @@ window.AtlasMap=class{
   c.save();
   c.translate(centerX+dx*t,centerY+dy*t);
   c.rotate(angle);
-  c.globalAlpha=reduced?1:.77+.19*Math.sin((age-330)/180);
+  c.globalAlpha=reduced?1:.77+.19*Math.sin((age-ATLAS_ARROW_DELAY)/180);
   c.lineCap='round';
   c.lineJoin='round';
   c.beginPath();
@@ -126,7 +140,7 @@ window.AtlasMap=class{
   c.strokeStyle='#f2e8d0';
   c.lineWidth=5;
   c.stroke();
-  c.strokeStyle=ATLAS_ARROW_BLUE;
+  c.strokeStyle=ATLAS_HINT_INK;
   c.lineWidth=2.1;
   c.stroke();
   c.restore();
@@ -268,7 +282,14 @@ window.AtlasMap=class{
   this.render();
  }
  clearHint(){this.hint=null;this.render()}
- reveal(s,visible=true){const it=this.byId.get(s.id);if(it)it.reveal=visible;this.render()}
+ reveal(s,visible=true){
+  const item=this.byId.get(s.id);
+  if(!item||item.reveal===visible)return;
+  item.reveal=visible;
+  if(visible)this.hint={item,start:performance.now()};
+  else if(this.hint?.item===item)this.hint=null;
+  this.render();
+ }
  nearest(x,y,target=null,touch=false,includeFound=false){
   let direct=null,near=null,targetNear=null;
   for(const it of this.items){

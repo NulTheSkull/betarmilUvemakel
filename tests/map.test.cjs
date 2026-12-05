@@ -1,10 +1,11 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
-const texts=[],labels=[],arcs=[],images=[],fills=[],boundaries=[],elements={},listeners={};
+const texts=[],labels=[],arcs=[],images=[],fills=[],boundaries=[],elements={},listeners={},strokeColors=[];
 let dotStrokes=0,textStrokes=0;
 const dotFills=[];
-const context={globalAlpha:1,setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(x,y,r){arcs.push([r,this.globalAlpha])},fill(...a){if(a.length)fills.push(a);else dotFills.push(this.fillStyle)},stroke(...args){if(!args.length)dotStrokes++;else boundaries.push(...args)},strokeText(){textStrokes++},fillText(s,x,y){texts.push(s);labels.push([s,x,y,this.font,this.globalAlpha,this.fillStyle])},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){}};
+const context={globalAlpha:1,setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(x,y,r){arcs.push([r,this.globalAlpha])},fill(...a){if(a.length)fills.push(a);else dotFills.push(this.fillStyle)},stroke(...args){if(!args.length){dotStrokes++;strokeColors.push(this.strokeStyle)}else boundaries.push(...args)},strokeText(){textStrokes++},fillText(s,x,y){texts.push(s);labels.push([s,x,y,this.font,this.globalAlpha,this.fillStyle])},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){},rotate(){},moveTo(){},lineTo(){}};
 function el(k){return elements[k]??=( {clientWidth:1280,clientHeight:800,width:0,height:0,style:{},classList:{add(){},remove(){}},addEventListener(name,listener){listeners[name]=listener},setAttribute(){},getContext(){return context}})}
-const ctx={console,Math,Map,Path2D:class{constructor(path){this.path=path}},performance:{now:()=>1000},Image:class{constructor(){this.complete=true;this.naturalWidth=100}},document:{querySelector:el},window:null,requestAnimationFrame:()=>1};ctx.window=ctx;ctx.devicePixelRatio=1;ctx.addEventListener=()=>{};vm.createContext(ctx);
+let now=1000;
+const ctx={console,Math,Map,Path2D:class{constructor(path){this.path=path}},performance:{now:()=>now},Image:class{constructor(){this.complete=true;this.naturalWidth=100}},document:{querySelector:el},window:null,requestAnimationFrame:()=>1};ctx.window=ctx;ctx.devicePixelRatio=1;ctx.addEventListener=()=>{};vm.createContext(ctx);
 for(const f of ['data/map-regions.js','data/raster-map.js','data/regions.js','js/map.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const m=new ctx.AtlasMap(()=>{});const place={id:'x',name:'ירושלים',lat:31.768,lon:35.21,population:1000000,found:false};m.points([place],false,true);m.draw(1000);assert.ok(images.length>=2);assert.ok(texts.includes('ירושלים'));
 texts.length=0;m.points([place],false,false);m.draw(1000);assert.equal(texts.length,0);const [x,y]=m.project(place);assert.equal(m.nearest(x*m.z+m.x,y*m.z+m.y).id,'x');place.found=true;m.found(place);m.draw(1000);assert.ok(texts.includes('ירושלים'));assert.equal(m.nearest(x*m.z+m.x,y*m.z+m.y),null);
@@ -63,3 +64,46 @@ assert.match(spectatorAfter.labels[0][3],/^bold /);
 assert.equal(spectatorAfter.labels[0][4],1);
 assert.equal(spectatorAfter.textStrokes,1);
 console.log('PASS: found markers and labels stay static on hover, with normal unfound and spectator hover');
+
+const target={...place,found:false};
+const nearby={...target,id:'nearby',population:10000,lon:target.lon+.01};
+m.fit(false,false);
+m.points([target,nearby],false);
+m.getTarget=()=>target;
+// Simulate a target that was clicked as a wrong answer to the preceding question.
+m.byId.get(target.id).wrongUntil=now+480;
+m.wrong(nearby,target);
+dotFills.length=0;
+m.draw(now+100);
+assert.deepStrictEqual(dotFills.slice(-2),['#292820','#994b3b']);
+
+const screenPoint=m.screenPoint.bind(m);
+m.screenPoint=()=>[-80,400];
+for(const reduced of [false,true]){
+ ctx.matchMedia=()=>({matches:reduced});
+ strokeColors.length=arcs.length=0;
+ m.drawHint(context,1280,800,now+100);
+ assert.deepStrictEqual(strokeColors,[]);
+ assert.deepStrictEqual(arcs,[]);
+ m.drawHint(context,1280,800,now+700);
+ assert.deepStrictEqual(strokeColors,reduced?[]:['#302e28']);
+}
+now+=1000;
+m.reveal(target);
+for(const reduced of [false,true]){
+ ctx.matchMedia=()=>({matches:reduced});
+ strokeColors.length=0;
+ m.drawHint(context,1280,800,now+329);
+ assert.ok(!strokeColors.includes('#f2e8d0'));
+ strokeColors.length=0;
+ m.drawHint(context,1280,800,now+330);
+ assert.deepStrictEqual(strokeColors.slice(-2),['#f2e8d0','#302e28']);
+}
+m.screenPoint=()=>[640,400];
+strokeColors.length=0;
+m.drawHint(context,1280,800,now+700);
+assert.ok(!strokeColors.includes('#f2e8d0'));
+m.reveal(target,false);
+m.screenPoint=screenPoint;
+assert.equal(m.hint,null);
+console.log('PASS: answer remains stable, local pulses and delayed ink arrow begin only at reveal');
