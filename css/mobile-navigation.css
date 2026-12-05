@@ -22,6 +22,17 @@
  .hud:has(#question:not([hidden])) h1 { display: none; }
  .journey-prompt { order: -1; max-width: min(calc(100% - 88px), 24rem); }
  .journey-prompt:has(#question[hidden]) { display: none; }
+ .journey-prompt:has(.journey-streak:not([hidden])) { max-width: min(calc(100% - 160px), 24rem); }
+ .journey-streak {
+  position: absolute;
+  top: var(--mobile-hud-top);
+  right: max(var(--hud-gap), env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  min-height: 28px;
+  padding: 2px 8px;
+  line-height: 1;
+ }
  .hud-summary .stats {
   grid-area: auto;
   flex-direction: row;
@@ -29,8 +40,10 @@
   gap: 10px;
   min-height: 0;
   padding: 0;
-  text-shadow: 0 0 2px var(--paper), 0 0 4px var(--paper);
+  -webkit-text-stroke: 1.5px var(--paper);
+  paint-order: stroke fill;
  }
+ .hud-summary .stats b { filter: none; text-shadow: none; opacity: 1; }
  .stats div {
   display: flex;
   align-items: baseline;
@@ -107,6 +120,18 @@
   white-space: normal;
   text-wrap: balance;
   box-shadow: 0 -2px 7px #28251824;
+ }
+ .game-controls #startPanel #start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+ }
+ #startDetails {
+  display: block;
+  font-size: clamp(10px, 2.8vw, 13px);
+  line-height: 1.15;
  }
  #spectatorBadge {
   display: grid;

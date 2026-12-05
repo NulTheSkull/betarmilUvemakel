@@ -1,13 +1,17 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const LEVELS=[['easy',"שלום כיתה א'",50000],['big','עורך דיווחי תנועה',20000],['medium','מדריך טיולים',5000],['hard','חנון גיאוגרפיה',100]];
-const COUNTS={easy:[10,20,30],big:[10,25,50,75],medium:[25,50,75,100],hard:[25,50,100,250],guide:[10,25,50,75],settler:[25,50,75,100]};
+const INTRO_CITY_COUNT=10;
+const COUNTS={easy:[INTRO_CITY_COUNT,20,30],big:[10,25,50,75],medium:[25,50,75,100],hard:[25,50,100,250],guide:[10,25,50,75],settler:[25,50,75,100]};
 let settings={difficulty:'easy',settler:false,guide:false,spectator:false,relaxed:false,sameSize:false,sound:true,music:true,showClock:true,counts:{},...Store.get('settings',{})};
 delete settings.hintRipples;
 // Migrate settings saved when guide was a normal level.
 if(settings.difficulty==='guide'){settings.difficulty='easy';settings.guide=!settings.settler}
 if(settings.settler)settings.guide=false;
 if(!LEVELS.some(x=>x[0]===settings.difficulty))settings.difficulty='easy';
+const savedJournal=Store.get('journal',null);
+let journeyStarted=Store.get('journeyStarted',false)||Store.get('records',[]).length>0||
+ !!savedJournal?.sessions||Object.keys(savedJournal?.seen??{}).length>0;
 let game=null,feedbackTimer,questionPointer=false,draftCounts={},draftAudio={},pendingAnswer;
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const map=new AtlasMap(pick);
@@ -30,9 +34,24 @@ function pool(settings){
 }
 function modeKey(s){return s.settler?'settler':s.guide?'guide':s.difficulty}
 function countOptions(s){const n=pool(s).length;return [...(COUNTS[modeKey(s)]||[]).filter(x=>x<n),'all']}
-function countChoice(s){const options=countOptions(s),v=s.counts?.[modeKey(s)];return options.includes(v)?v:'all'}
+function isIntroJourney(s){
+ return !journeyStarted&&!Store.get('journeyStarted',false)&&modeKey(s)==='easy'&&!s.relaxed&&!s.spectator&&s.counts?.easy===undefined;
+}
+function countChoice(s){
+ const options=countOptions(s),value=s.counts?.[modeKey(s)];
+ if(options.includes(value))return value;
+ return isIntroJourney(s)?INTRO_CITY_COUNT:'all';
+}
 function sessionCount(s){const v=countChoice(s);return v==='all'?pool(s).length:v}
-function samplePool(s){return shuffled(pool(s)).slice(0,sessionCount(s))}
+function samplePool(s){
+ const places=pool(s);
+ if(isIntroJourney(s)){
+  const cities=places.filter(place=>place.region==='israel'&&place.type==='עיר');
+  cities.sort((a,b)=>b.population-a.population);
+  return shuffled(cities.slice(0,INTRO_CITY_COUNT));
+ }
+ return shuffled(places).slice(0,sessionCount(s));
+}
 function unit(s){return !s.settler&&s.guide?'אתרים היסטוריים':'יישובים'}
 function journeyDraft(){
  return {...settings,difficulty:document.querySelector('[name=difficulty]:checked')?.value||settings.difficulty,
@@ -61,7 +80,7 @@ function renderCount(){
   button.textContent=value==='all'?`הכל (${total})`:String(value);
   button.setAttribute('aria-label',describe(value));
   button.setAttribute('aria-pressed',String(value===chosen));
-  button.onclick=()=>{draftCounts[key]=value;renderCount()};
+  button.onclick=()=>{if(value!==chosen){draftCounts[key]=value;renderCount()}};
   labels.append(button);
  }
  $('countUnit').textContent=placeUnit;
@@ -173,7 +192,12 @@ function updateJourneyControls(){
  $('startModeName').textContent=journeyName;
  $('startMode').title=journeyName;
  $('startMode').disabled=activeJourney();
- $('start').hidden=settings.spectator||activeJourney();
+ const start=$('start');
+ start.hidden=settings.spectator||activeJourney();
+ if(!start.hidden){
+  const placeUnit=isIntroJourney(settings)?'ערים':unit(settings);
+  $('startDetails').textContent=`(${journeyName} · ${sessionCount(settings)} ${placeUnit})`;
+ }
  $('spectatorBadge').hidden=!settings.spectator;
  $('retireJourney').hidden=!canRetire();
 }
@@ -198,6 +222,10 @@ function start(){
  $('stats').hidden=false;
  const places=samplePool(settings);
  if(!places.length){showFeedback('אין מיקומים בדרגה הזאת.');return}
+ if(!journeyStarted){
+  journeyStarted=true;
+  Store.set('journeyStarted',true);
+ }
  game={pool:places,index:0,wrong:[],mistakes:0,first:0,streak:0,longestStreak:0,
   discoveries:new Set(),buckets:[0,0,0,0],points:0,streakPoints:0,hard:[],revealed:0,
   elapsed:0,clock:settings.relaxed?null:performance.now(),locked:false,done:false,mode:{...settings}};
@@ -534,7 +562,7 @@ $('applyJourney').onclick=()=>{
  const next=journeyDraft();
  const recenter=modeKey(settings)!==modeKey(next);
  const refresh=recenter||settings.spectator!==next.spectator||settings.relaxed!==next.relaxed||
-  (!next.spectator&&countChoice(settings)!==countChoice(next));
+  (!next.spectator&&(countChoice(settings)!==countChoice(next)||isIntroJourney(settings)!==isIntroJourney(next)));
  settings=next;
  persist();
  closeDialog('journeyDialog',()=>{

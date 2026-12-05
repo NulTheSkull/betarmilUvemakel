@@ -238,7 +238,7 @@ dialog::-webkit-scrollbar-thumb,.result-hard::-webkit-scrollbar-thumb,#journalSt
 .welcome-info .about-version{margin:6px 0 0;text-align:center;color:var(--muted);font-size:13px;opacity:.75}
 .game-controls { display: contents; }
 .game-controls .hud-right { z-index: 10; }
-.mobile-journey-label, #spectatorBadge { display: none; }
+.mobile-journey-label, #spectatorBadge, #startDetails { display: none; }
 
 .journey-prompt {
  position: absolute;
