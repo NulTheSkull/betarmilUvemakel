@@ -14,20 +14,84 @@ map.getTarget=()=>game&&!game.done&&!game.locked?game.pool[game.index]:null;
 map.onInspect=place=>{play('click');showOverview(place)};map.onReset=()=>play("zoomOut");
 function levelName(s=settings){return s.settler?'מצב מתנחל':s.guide?'מצב מורה לשל"ח':LEVELS.find(x=>x[0]===s.difficulty)?.[1]||LEVELS[0][1]}
 function levelNameForRecord(record){const id=Journal.modeId(record.modeId||record.mode);return id==='guide'||id==='settler'||LEVELS.some(x=>x[0]===id)?levelName({difficulty:id,guide:id==='guide',settler:id==='settler'}):record.mode}
-function pool(s){const level=LEVELS.find(x=>x[0]===s.difficulty)||LEVELS[0];return SETTLEMENTS.filter(p=>{if(s.settler)return p.region==='territories'&&p.type!=='אתר היסטורי';if(s.guide)return p.type==='אתר היסטורי';if(p.region!=='israel'||p.type==='אתר היסטורי')return false;if(p.type==='קיבוץ')return level[0]==='hard'&&p.iconic;return p.population>level[2]}).map(p=>({...p,found:false}))}
+function pool(settings){
+ const [level,,minimum]=LEVELS.find(item=>item[0]===settings.difficulty)||LEVELS[0];
+ return SETTLEMENTS.filter(place=>{
+  const historic=place.type==='אתר היסטורי';
+  if(settings.settler)return place.region==='territories'&&!historic;
+  if(settings.guide)return historic;
+  if(historic)return false;
+  if(place.region==='territories')return (place.regularJourney||!!place.cbsCode&&place.population>5000)&&place.population>minimum;
+  if(place.region!=='israel')return false;
+  if(place.type==='קיבוץ')return level==='hard'&&place.iconic;
+  return place.population>minimum;
+ }).map(place=>({...place,found:false}));
+}
 function modeKey(s){return s.settler?'settler':s.guide?'guide':s.difficulty}
 function countOptions(s){const n=pool(s).length;return [...(COUNTS[modeKey(s)]||[]).filter(x=>x<n),'all']}
 function countChoice(s){const options=countOptions(s),v=s.counts?.[modeKey(s)];return options.includes(v)?v:'all'}
 function sessionCount(s){const v=countChoice(s);return v==='all'?pool(s).length:v}
 function samplePool(s){return shuffled(pool(s)).slice(0,sessionCount(s))}
 function unit(s){return !s.settler&&s.guide?'אתרים היסטוריים':'יישובים'}
-function draftSettings(){return {...settings,difficulty:document.querySelector('[name=difficulty]:checked')?.value||settings.difficulty,settler:$('settler').checked,guide:$('guide').checked,spectator:$('spectator').checked,counts:draftCounts}}
-function renderCount(){const s=draftSettings(),key=modeKey(s),opts=countOptions(s),chosen=countChoice(s),n=pool(s).length;const box=$('countPicker');box.hidden=s.spectator;const host=$('countHost-'+key);if(box.parentNode!==host)host.append(box);const slider=$('countRange');slider.min=0;slider.max=opts.length-1;slider.step=1;slider.value=opts.indexOf(chosen);slider.disabled=opts.length<2;slider.setAttribute('aria-valuetext',chosen==='all'?`הכל (${n} ${unit(s)})`:`${chosen} ${unit(s)}`);$('countLabels').replaceChildren();for(let i=0;i<opts.length;i++){const v=opts[i],btn=document.createElement('button');btn.type='button';btn.className='count-stop';btn.style.left=(opts.length===1?50:100*(1-i/(opts.length-1)))+'%';btn.textContent=v==='all'?`הכל (${n})`:String(v);btn.setAttribute('aria-label',v==='all'?`הכל (${n} ${unit(s)})`:`${v} ${unit(s)}`);btn.setAttribute('aria-pressed',String(v===chosen));btn.onclick=()=>{draftCounts[key]=v;renderCount()};$('countLabels').append(btn)}$('countUnit').textContent=unit(s);slider.oninput=()=>{const value=opts[Number(slider.value)];if(value===chosen)return;play("click");draftCounts[key]=value;renderCount()}}
+function journeyDraft(){
+ return {...settings,difficulty:document.querySelector('[name=difficulty]:checked')?.value||settings.difficulty,
+  settler:$('settler').checked,guide:$('guide').checked,spectator:$('spectator').checked,
+  relaxed:$('relaxed').checked,counts:{...draftCounts}};
+}
+function renderCount(){
+ const draft=journeyDraft(),key=modeKey(draft),options=countOptions(draft),chosen=countChoice(draft);
+ const total=pool(draft).length,placeUnit=unit(draft);
+ const box=$('countPicker'),host=$('countHost-'+key),slider=$('countRange'),labels=$('countLabels');
+ box.hidden=draft.spectator;
+ if(box.parentNode!==host)host.append(box);
+ slider.min=0;
+ slider.max=options.length-1;
+ slider.step=1;
+ slider.value=options.indexOf(chosen);
+ slider.disabled=options.length<2;
+ const describe=value=>value==='all'?`הכל (${total} ${placeUnit})`:`${value} ${placeUnit}`;
+ slider.setAttribute('aria-valuetext',describe(chosen));
+ labels.replaceChildren();
+ for(const [i,value] of options.entries()){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='count-stop';
+  button.style.left=(options.length===1?50:100*(1-i/(options.length-1)))+'%';
+  button.textContent=value==='all'?`הכל (${total})`:String(value);
+  button.setAttribute('aria-label',describe(value));
+  button.setAttribute('aria-pressed',String(value===chosen));
+  button.onclick=()=>{draftCounts[key]=value;renderCount()};
+  labels.append(button);
+ }
+ $('countUnit').textContent=placeUnit;
+ slider.oninput=()=>{
+  const value=options[Number(slider.value)];
+  if(value===chosen)return;
+  play('click');
+  draftCounts[key]=value;
+  renderCount();
+ };
+}
 function shuffled(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function fmt(ms){let sec=Math.floor(Math.max(0,ms)/1000);return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`}
 function play(kind){AtlasAudio.play(kind,settings.sound)}
 function persist(){Store.set('settings',settings)}
-function syncSettings(){document.querySelectorAll('[name=difficulty]').forEach(el=>{el.checked=el.value===settings.difficulty;el.disabled=settings.settler||settings.guide});$('settler').checked=settings.settler;$('guide').checked=settings.guide;$('spectator').checked=settings.spectator;$('relaxed').checked=settings.relaxed;$('sameSize').checked=settings.sameSize;$('showClock').checked=settings.showClock;draftCounts={...(settings.counts||{})};draftAudio={sound:settings.sound,music:settings.music};renderCount();syncSound()}
+function syncJourney(){
+ document.querySelectorAll('[name=difficulty]').forEach(el=>{
+  el.checked=el.value===settings.difficulty;
+  el.disabled=settings.settler||settings.guide;
+ });
+ for(const key of ['settler','guide','spectator','relaxed'])$(key).checked=settings[key];
+ draftCounts={...settings.counts};
+ renderCount();
+}
+function syncSettings(){
+ $('sameSize').checked=settings.sameSize;
+ $('showClock').checked=settings.showClock;
+ $('showClock').disabled=settings.relaxed||settings.spectator;
+ draftAudio={sound:settings.sound,music:settings.music};
+ syncSound();
+}
 function syncSound(audio=settings){
  for(const [key,label] of [['sound','צלילים'],['music','מוזיקה']]){
   const el=$(key);
@@ -105,14 +169,15 @@ function showFeedback(text){clearTimeout(feedbackTimer);$('feedback').textConten
 function updateClockVisibility(){$('timeStat').hidden=!settings.showClock||settings.relaxed||settings.spectator}
 function updateJourneyControls(){
  $('startMode').textContent=levelName()+(settings.relaxed?' · למידה רגועה':'');
+ $('startMode').disabled=activeJourney();
  $('start').hidden=settings.spectator||activeJourney();
  $('retireJourney').hidden=!canRetire();
 }
-function preview(animate=false){
+function preview({recenter=false,animate=false}={}){
  game=null;map.active=false;
  pendingAnswer=null;
  const places=settings.spectator?pool(settings):samplePool(settings);
- map.fit(settings.settler,settings.guide,animate);
+ if(recenter)map.fit(settings.settler,settings.guide,animate);
  map.points(places,settings.sameSize,settings.spectator);
  $('stats').hidden=settings.spectator;
  $('progress').textContent='0/'+places.length;
@@ -132,7 +197,6 @@ function start(){
  game={pool:places,index:0,wrong:[],mistakes:0,first:0,streak:0,longestStreak:0,
   discoveries:new Set(),buckets:[0,0,0,0],points:0,streakPoints:0,hard:[],revealed:0,
   elapsed:0,clock:settings.relaxed?null:performance.now(),locked:false,done:false,mode:{...settings}};
- map.fit(settings.settler,settings.guide);
  map.points(places,settings.sameSize);
  updateJourneyControls();
  renderStreak();
@@ -226,7 +290,10 @@ function showFact(s){
  $('factName').textContent=s.name;
  $('factMeta').textContent=s.type==='אתר היסטורי'?s.type:`${s.type} · ${s.founded?'שנת התיישבות יהודית לפי הלמ״ס: '+s.founded:s.foundedStatus==='ותיק'?'יישוב ותיק; לא צוינה שנה':'שנת הקמה: לא נקבעה במאגר'}`;
  const site=s.type==='אתר היסטורי';$('factHeading').textContent=site?'על המקום':'הידעתם?';
- const facts=site?[window.ATLAS_LEARNING?.sites?.[s.id]].filter(Boolean):(window.ATLAS_FACTS?.[s.id]?.length>=2?window.ATLAS_FACTS[s.id]:[...(window.ATLAS_FACTS?.[s.id]||[]),...(window.ATLAS_LEARNING?.facts?.[s.id]||[])]);
+ const facts=site?[window.ATLAS_LEARNING?.sites?.[s.id]].filter(Boolean):(window.ATLAS_FACTS?.[s.id]?.length>=2?[...window.ATLAS_FACTS[s.id]]:[...(window.ATLAS_FACTS?.[s.id]||[]),...(window.ATLAS_LEARNING?.facts?.[s.id]||[])]);
+ if(s.populationSource){
+  facts.unshift({text:`במפקד האוכלוסין של 2017 נמנו ביישוב ${s.population.toLocaleString('he-IL')} תושבים.`,source:s.populationSource.label,url:s.populationSource.url});
+ }
  const prev=Store.get('lastVerifiedFacts',{});let options=facts.map((_,i)=>i).filter(i=>i!==prev[s.id]);if(!options.length)options=facts.map((_,i)=>i);
  const i=options[Math.floor(Math.random()*options.length)],fact=facts[i];
  $('factText').textContent=fact?.text||'טרם נוספה עובדה ממקור מאומת על המקום.';
@@ -234,7 +301,7 @@ function showFact(s){
  if(fact){prev[s.id]=i;Store.set('lastVerifiedFacts',prev)}showDialog('factDialog');
 }
 function canRetire(){
- return !!game?.mode.relaxed&&!game.done&&game.index<game.pool.length;
+ return activeJourney()&&game.index<game.pool.length;
 }
 function retire(){
  if(!canRetire())return;
@@ -245,7 +312,6 @@ let finishAnimation=0,finishPresentation;
 function finish(){
  if(!game||game.done)return;
  const g=game,early=g.index<g.pool.length;
- if(early&&!g.mode.relaxed)return;
  pause();
  g.done=true;
  map.active=false;
@@ -262,11 +328,11 @@ function finish(){
  const streakPoints=g.streakPoints/g.pool.length;
  const threshold=g.pool.length*12*1000;
  const timeBonus=g.mode.relaxed?0:5*Math.max(0,Math.min(1,(threshold*3-g.elapsed)/(threshold*2)));
- const score=g.mode.relaxed?null:Math.min(g.mistakes?99:100,Math.floor(accuracy*.95+timeBonus+streakPoints+1e-8));
- $('resultTotals').hidden=g.mode.relaxed;
- $('elapsed').textContent=g.mode.relaxed?'':fmt(g.elapsed);
- $('longestStreak').textContent=g.mode.relaxed?'':String(g.longestStreak);
- renderResults(g,accuracy,timeBonus,streakPoints);
+ const score=early||g.mode.relaxed?null:Math.min(g.mistakes?99:100,Math.floor(accuracy*.95+timeBonus+streakPoints+1e-8));
+ $('resultTotals').hidden=score===null;
+ $('elapsed').textContent=score===null?'':fmt(g.elapsed);
+ $('longestStreak').textContent=score===null?'':String(g.longestStreak);
+ renderResults(g,accuracy,timeBonus,streakPoints,score!==null);
  setDetails($('detailToggle'),early);
 
  let outcome;
@@ -379,16 +445,16 @@ function showOverview(s){
  if(!settings.spectator)return;
  $('overviewName').textContent=s.name;
  const list=$('overviewFields');list.replaceChildren();
- const pairs=[['סוג המקום',s.type],['רשות מקומית',s.municipal],['מחוז',s.district],['אוכלוסייה',Number.isFinite(s.population)?s.population.toLocaleString('he-IL')+(s.year?' ('+s.year+')':''):s.type==='אתר היסטורי'?null:'אין נתון מאומת'],['שנת התיישבות יהודית לפי הלמ״ס',s.founded],['שם במקור',s.sourceName],['מקור נתונים',s.source]];
+ const pairs=[['סוג המקום',s.type],['רשות מקומית',s.municipal],['מחוז',s.district],['אוכלוסייה',Number.isFinite(s.population)?s.population.toLocaleString('he-IL')+(s.year?' ('+s.year+')':''):s.type==='אתר היסטורי'?null:'אין נתון מאומת'],['מקור נתוני האוכלוסייה',s.populationSource?.label],['שנת התיישבות יהודית לפי הלמ״ס',s.founded],['שם במקור',s.sourceName],['מקור נתונים',s.source]];
  for(const [k,v] of pairs){if(v==null||v==='')continue;const d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=String(v);d.append(a,b);list.append(d)}
  const facts=$('overviewFacts');facts.replaceChildren();const overview=window.ATLAS_OVERVIEWS?.[s.id]||window.ATLAS_LEARNING?.sites?.[s.id]||window.ATLAS_LEARNING?.overviews?.[s.id];const p=document.createElement('p');
  if(overview){p.textContent=overview.text;const link=document.createElement('a');link.textContent=overview.kind==='draft'?overview.source:'מקור: '+overview.source;link.href=overview.url;link.target='_blank';link.rel='noopener noreferrer';facts.append(p,link)}else{const clauses=[];if(s.type==='אתר היסטורי')clauses.push(`${s.name} הוא אתר היסטורי במאגר האתרים של המשחק.`);else{clauses.push(`${s.name} — ${s.type||'יישוב'}${s.district?' במחוז '+s.district:''}.`);if(Number.isFinite(s.population))clauses.push(`ביישוב ${s.population.toLocaleString('he-IL')} תושבים לפי נתוני ${s.year||'המאגר'}.`);if(s.founded)clauses.push(`שנת ההתיישבות היהודית הרשומה בלמ״ס היא ${s.founded}.`);if(!s.district&&s.region==='territories')clauses.push('המקום נכלל במאגר היישובים של הגדה המערבית ורצועת עזה.')}p.textContent=clauses.join(' ');facts.append(p)}$('overviewMissing').hidden=true;
  showDialog('overviewDialog');
 }
-function renderResults(g,accuracy,timeBonus,streakPoints){
+function renderResults(g,accuracy,timeBonus,streakPoints,scored){
  const details=$('resultDetails');details.replaceChildren();const grid=document.createElement('div');grid.className='summary-grid';
  const pairs=[['דרגה',levelName(g.mode)],[unit(g.mode)+' שנמצאו',g.index],['טעויות',g.mistakes],['נקודות שנחשפו',g.revealed]];
- if(!g.mode.relaxed)pairs.push(['דיוק משוקלל',accuracy.toFixed(1)+'%'],['בונוס זמן',timeBonus.toFixed(1)+' / 5'],['בונוס רצף','+'+streakPoints.toFixed(1)]);
+ if(scored)pairs.push(['דיוק משוקלל',accuracy.toFixed(1)+'%'],['בונוס זמן',timeBonus.toFixed(1)+' / 5'],['בונוס רצף','+'+streakPoints.toFixed(1)]);
  for(const [name,value] of pairs){const item=document.createElement('div'),label=document.createElement('span'),number=document.createElement('b');label.textContent=name;if(RESULT_TIPS[name]){const help=document.createElement('span');help.className='help';help.dataset.tip=RESULT_TIPS[name];help.textContent='?';label.append(' ',help);bindTip(help)}number.textContent=String(value);item.append(label,number);grid.append(item)}details.append(grid);
  if(!g.mode.relaxed){const chart=document.createElement('section');chart.className='result-chart';const h=document.createElement('h3');h.textContent='באיזה ניסיון נמצא המקום?';chart.append(h);for(const [i,label] of ['ראשון','שני','שלישי','אחרי חשיפה'].entries()){const row=document.createElement('div'),caption=document.createElement('span'),track=document.createElement('span'),bar=document.createElement('span'),value=document.createElement('span');row.className='result-bar';caption.textContent=label;track.className='result-bar-track';bar.className='result-bar-fill';bar.style.width=(100*g.buckets[i]/g.pool.length)+'%';value.textContent=String(g.buckets[i]);track.append(bar);row.append(caption,track,value);chart.append(row)}details.append(chart)}
  if(g.hard.length){const h=document.createElement('h3');h.textContent=unit(g.mode)==='יישובים'?'יישובים מאתגרים':'אתרים מאתגרים';h.className='challenging-title';details.append(h);const list=document.createElement('div');list.className='result-hard';for(const x of [...g.hard].sort((a,b)=>b.attempts-a.attempts||b.km-a.km)){const row=document.createElement('div');row.textContent=`${x.name} — ${x.attempts} טעויות, עד ${x.km} ק״מ`;list.append(row)}details.append(list)}
@@ -436,39 +502,19 @@ function showHistory(){journalTab(false);const snap=Journal.snapshot(),list=$('h
 LEVELS.forEach(([id,name])=>{const row=document.createElement('label');row.className='setting-row';const text=document.createElement('span');text.textContent=name;const input=document.createElement('input');input.type='radio';input.name='difficulty';input.value=id;input.className='square';input.onchange=renderCount;row.append(text,input);$('difficultyList').append(row);const host=document.createElement('div');host.id='countHost-'+id;$('difficultyList').append(host)});
 function activeJourney(){return !!game&&!game.done}
 function settingsDraft(){
- return {...draftSettings(),...draftAudio,counts:{...draftCounts},
-  relaxed:$('relaxed').checked,sameSize:$('sameSize').checked,showClock:$('showClock').checked};
-}
-const resetFields=['difficulty','settler','guide','spectator','relaxed'];
-function needsNewJourney(next){
- return resetFields.some(key=>settings[key]!==next[key])||countChoice(settings)!==countChoice(next);
+ return {...draftAudio,sameSize:$('sameSize').checked,showClock:$('showClock').checked};
 }
 function changedSettings(next){
- if(needsNewJourney(next)||['sound','music','sameSize','showClock'].some(key=>settings[key]!==next[key]))return true;
- return Object.keys(COUNTS).some(key=>(settings.counts?.[key]??'all')!==(next.counts?.[key]??'all'));
+ return Object.keys(next).some(key=>settings[key]!==next[key]);
 }
-let pendingJourney;
-function applySettings(next,dialog){
- if($(dialog).closing)return;
- const reset=needsNewJourney(next);
- settings=next;
+function applySettings(next){
+ if(!$('settingsDialog').open||$('settingsDialog').closing)return;
+ settings={...settings,...next};
  persist();
  syncSound();
- closeDialog(dialog,()=>{
-  if(reset||!activeJourney()){
-   preview(reset);
-   if(reset)play('zoomOut');
-  }else{
-   map.updateSizes(settings.sameSize);
-   updateClockVisibility();
-  }
- });
-}
-function requestSettings(next,dialog){
- if(needsNewJourney(next)&&activeJourney()){
-  pendingJourney={next,dialog};
-  showDialog('journeyConfirm');
- }else applySettings(next,dialog);
+ map.updateSizes(settings.sameSize);
+ updateClockVisibility();
+ closeDialog('settingsDialog');
 }
 function requestCloseSettings(){
  const dialog=$('settingsDialog');
@@ -476,38 +522,28 @@ function requestCloseSettings(){
  if(changedSettings(settingsDraft()))showDialog('settingsConfirm');
  else closeDialog('settingsDialog');
 }
-function selectJourney(id){
- if(id===modeKey(settings)){closeDialog('journeyDialog');return}
- const next={...settings,settler:id==='settler',guide:id==='guide'};
- if(!next.settler&&!next.guide)next.difficulty=id;
- requestSettings(next,'journeyDialog');
-}
 $('startMode').onclick=()=>{
- pause();
- const list=$('journeyOptions');
- list.replaceChildren();
- for(const id of [...LEVELS.map(level=>level[0]),'settler','guide']){
-  const button=document.createElement('button');
-  button.type='button';
-  button.className='action';
-  button.textContent=levelName({difficulty:id,settler:id==='settler',guide:id==='guide'});
-  button.setAttribute('aria-pressed',String(id===modeKey(settings)));
-  button.onclick=()=>selectJourney(id);
-  list.append(button);
- }
+ if(activeJourney())return;
+ syncJourney();
  showDialog('journeyDialog');
 };
-$('confirmJourney').onclick=()=>{
- const pending=pendingJourney;
- if(!pending)return;
- pendingJourney=null;
- closeDialog('journeyConfirm',()=>applySettings(pending.next,pending.dialog));
+$('applyJourney').onclick=()=>{
+ const dialog=$('journeyDialog');
+ if(activeJourney()||!dialog.open||dialog.closing)return;
+ const next=journeyDraft();
+ const recenter=modeKey(settings)!==modeKey(next);
+ const refresh=recenter||settings.spectator!==next.spectator||settings.relaxed!==next.relaxed||
+  (!next.spectator&&countChoice(settings)!==countChoice(next));
+ settings=next;
+ persist();
+ closeDialog('journeyDialog',()=>{
+  if(refresh)preview({recenter,animate:recenter});
+  if(recenter)play('zoomOut');
+ });
 };
-$('journeyConfirm').addEventListener('close',()=>{pendingJourney=null});
 $('settings').onclick=()=>{
  pause();
  syncSettings();
- $('settingsNotice').hidden=!activeJourney();
  showDialog('settingsDialog');
 };
 function specialChange(id,other){
@@ -519,10 +555,10 @@ $('settler').onchange=()=>specialChange('settler','guide');
 $('guide').onchange=()=>specialChange('guide','settler');
 $('spectator').onchange=renderCount;
 $('closeSettings').onclick=requestCloseSettings;
-$('apply').onclick=()=>requestSettings(settingsDraft(),'settingsDialog');
+$('apply').onclick=()=>applySettings(settingsDraft());
 $('saveSettingsChanges').onclick=()=>{
  const next=settingsDraft();
- closeDialog('settingsConfirm',()=>requestSettings(next,'settingsDialog'));
+ closeDialog('settingsConfirm',()=>applySettings(next));
 };
 $('discardSettingsChanges').onclick=()=>{
  syncSound();
@@ -554,7 +590,11 @@ $('resultsReplay').onclick=()=>playFinishPresentation(true);
 $('resultsDialog').addEventListener('click',event=>{
  if(finishAnimation&&!event.target.closest('#resultsReplay'))settleFinishPresentation();
 });
-$('resultsDialog').addEventListener('close',settleFinishPresentation);
+$('resultsDialog').addEventListener('close',()=>{
+ settleFinishPresentation();
+ if(finishPresentation&&!finishPresentation.early)map.restoreView?.(finishPresentation.view);
+ finishPresentation=null;
+});
 
 $('discardJournal').onclick=()=>{
  $('resetError').hidden=true;
@@ -580,7 +620,7 @@ document.addEventListener('close',()=>pendingAnswer?.(),true);
 // A tooltip is placed inside the open dialog (top-layer safe) and is keyboard/touch accessible.
 const tip=$('tooltip');function hideTip(){tip.hidden=true}
 function bindTip(b){function show(){const dlg=b.closest('dialog');dlg.append(tip);tip.textContent=b.dataset.tip;tip.hidden=false;const r=b.getBoundingClientRect(),tr=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-tr.width-8,r.left-tr.width/2))+'px';tip.style.top=Math.min(innerHeight-tr.height-8,r.bottom+7)+'px'}b.addEventListener('mouseenter',show);b.addEventListener('mouseleave',hideTip);}
-document.querySelectorAll('[data-tip]').forEach(bindTip);['settingsDialog','resultsDialog'].forEach(id=>$(id).addEventListener('close',hideTip));
+document.querySelectorAll('[data-tip]').forEach(bindTip);['settingsDialog','journeyDialog','resultsDialog'].forEach(id=>$(id).addEventListener('close',hideTip));
 $('info').onclick=()=>{pause();showDialog('infoDialog')};
 $('infoDialog').addEventListener('close',()=>{Store.set('welcomeSeen',true);resume()});$('welcomeGo').onclick=()=>closeDialog('infoDialog',()=>{if(!settings.spectator&&(!game||game.done))start()});
  let forwardedInput=null;
@@ -607,4 +647,4 @@ $('infoDialog').addEventListener('close',()=>{Store.set('welcomeSeen',true);resu
  });
 
 map.el.addEventListener('pointermove',e=>{questionPointer=e.pointerType==='mouse';if(!game||game.done||game.locked||!questionPointer||map.pointers.size){$('cursorQuestion').hidden=true;return}const label=$('cursorQuestion');label.hidden=false;label.style.left=Math.max(5,Math.min(innerWidth-label.offsetWidth-5,e.clientX+17))+'px';label.style.top=Math.max(5,Math.min(innerHeight-label.offsetHeight-5,e.clientY+19))+'px'});map.el.addEventListener('pointerleave',()=>{questionPointer=false;$('cursorQuestion').hidden=true});
-setInterval(()=>{if(game&&!game.done&&!game.mode.relaxed)$('timer').textContent=fmt(elapsed())},200);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause()}else if(!document.querySelector('dialog[open]'))resume()});syncSettings();preview();if(!Store.get("welcomeSeen",false))showDialog("infoDialog");
+setInterval(()=>{if(game&&!game.done&&!game.mode.relaxed)$('timer').textContent=fmt(elapsed())},200);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause()}else if(!document.querySelector('dialog[open]'))resume()});syncSettings();preview({recenter:true});if(!Store.get("welcomeSeen",false))showDialog("infoDialog");

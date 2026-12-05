@@ -10,6 +10,8 @@
 
 מחוז 7 סווג למצב מתנחל, שאר המחוזות למשחק הרגיל. אוכלוסייה מסך הכל (כולל זרים). קיבוצים מסווגים לפי קודי 330 ו-193. קיבוצים אייקוניים: בחירה עריכתית זמנית של 13 קיבוצים.
 
+בבטא 1.4 מאגרי המסעות הרגילים כוללים גם יישובי הלמ״ס ביהודה ושומרון שמונים יותר מ־5,000 תושבים ו־11 ערים פלסטיניות. ספי האוכלוסייה של הדרגות ממשיכים לחול. נתוני האוכלוסייה הפלסטיניים הם נתוני העיר במפקד 2017, כפי שפורסמו ב־[PASSIA](https://passia.org/media/filer_public/be/c1/bec1d396-bff4-4ae7-a306-ade92ee97302/factsheet_population_2019.pdf). המיקום של ג׳נין מבוסס על [NGA Geographic Names Server](https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/4492145), ושל בית לחם על [GeoNames](https://www.geonames.org/284315).
+
 ייבוא מחדש: python tools/import_cbs2025.py /path/to/bycode2025.xlsx. נדרשים artifact_tool ו-pyproj.
 
 ## תוכן לימודי — 0.11

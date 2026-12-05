@@ -1,5 +1,7 @@
 // Fast atlas renderer: pre-rendered local raster backgrounds + screen-space points.
-const ATLAS_ANSWERED_INK='#4c879b';
+const ATLAS_ANSWERED_INK='#756D61';
+const ATLAS_RIPPLE_INK='#302e28';
+const ATLAS_ARROW_BLUE='#4c879b';
 window.AtlasMap=class{
  constructor(onPick){
   this.el=document.querySelector('#map');this.canvas=document.querySelector('#atlasCanvas');this.ctx=this.canvas.getContext('2d',{alpha:false});this.onPick=onPick;
@@ -13,6 +15,7 @@ window.AtlasMap=class{
  fit(settler=this.settler,guide=this.guide,animate=false){
   const from={x:this.x,y:this.y,z:this.z};this.motion=null;
   const w=this.el.clientWidth,h=this.el.clientHeight;this.settler=settler;this.guide=guide;
+  this.viewport={w,h};
   const b=settler?{n:32.62,s:31.15,w:34.08,e:35.68}:{n:33.40,s:29.42,w:34.15,e:35.86};
   const [l,t]=this.project({lon:b.w,lat:b.n}),[r,bot]=this.project({lon:b.e,lat:b.s});
   const mt=w<=640?116:100,mb=90+this.navigationHeight();
@@ -32,13 +35,13 @@ window.AtlasMap=class{
   if(this.canvas.width!==cw||this.canvas.height!==ch){this.canvas.width=cw;this.canvas.height=ch}
   c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#8da5a4';c.fillRect(0,0,w,h);c.imageSmoothingEnabled=true;
   const image=(img,x,y,ww,hh)=>{if(img?.complete&&img.naturalWidth)c.drawImage(img,x,y,ww,hh)};
+  c.filter='saturate(1.23)';
   image(this.images.context,this.x,this.y,ATLAS.width*this.z,ATLAS.height*this.z);
   this.drawTiles(c,w,h,dpr);
-  // Region fill and line share the same projected geometry as the raster.
+  c.filter='none';
+  // Keep boundary lines visible in every journey without overlaying a regional tint.
   if(Object.keys(this.regionPaths).length){
    c.save();c.translate(this.x,this.y);c.scale(this.z,this.z);
-   c.fillStyle='rgba(153,153,148,.48)';
-   if(!this.guide){const paths=this.settler?['israel']:['westBank','gaza'];for(const key of paths)if(this.regionPaths[key])c.fill(this.regionPaths[key],'evenodd')}
    c.strokeStyle='rgba(91,82,66,.67)';c.lineWidth=.65/this.z;c.lineJoin='round';
    for(const path of Object.values(this.regionPaths))c.stroke(path);
    c.restore();
@@ -46,8 +49,8 @@ window.AtlasMap=class{
   c.textBaseline='middle';c.textAlign='left';c.direction='rtl';c.font='14px Sigalit, David, Arial, sans-serif';
   let animate=this.drawHint(c,w,h,t);
   // Draw only visible points. No individual DOM positioning, filters or SVG paths per frame.
-  const reduced=this.reducedMotion();
-  for(const it of this.items){const x=it.xy[0]*this.z+this.x,y=it.xy[1]*this.z+this.y;if(x<-20||x>w+20||y<-20||y>h+20)continue;let r=this.dot(it.s)/2;if(this.isHovered(it))r*=1.32;const wrong=it.wrongUntil>t,alert=it.reveal||wrong;
+  const reduced=this.reducedMotion(),targetId=this.getTarget?.()?.id;
+  for(const it of this.items){const x=it.xy[0]*this.z+this.x,y=it.xy[1]*this.z+this.y;if(x<-20||x>w+20||y<-20||y>h+20)continue;let r=this.dot(it.s)/2;if(this.isHovered(it))r*=1.32;const wrong=it.s.id!==targetId&&it.wrongUntil>t,alert=it.reveal||wrong;
    if(!reduced&&it.celebrateAt!==undefined){
     const jump=Math.max(0,1-(t-it.celebrateAt)/340);
     r*=1+.55*Math.sin(Math.PI*Math.min(1,jump));
@@ -75,7 +78,7 @@ window.AtlasMap=class{
  }
  ring(c,x,y,radius,alpha,width){
   c.globalAlpha=alpha;
-  c.strokeStyle=ATLAS_ANSWERED_INK;
+  c.strokeStyle=ATLAS_RIPPLE_INK;
   c.lineWidth=width;
   c.beginPath();
   c.arc(x,y,radius,0,Math.PI*2);
@@ -89,17 +92,18 @@ window.AtlasMap=class{
   const reduced=this.reducedMotion();
   const bottom=h-this.navigationHeight();
   const visible=x>=0&&x<=w&&y>=0&&y<=bottom;
+  const ringStart=this.dot(hint.item.s)*.66+9;
   c.save();
-  if(reduced&&visible&&age<850)this.ring(c,x,y,this.dot(hint.item.s)/2+7,.85,2);
+  if(reduced&&visible&&age<850)this.ring(c,x,y,ringStart,.85,2);
   if(!reduced){
    for(let i=0;i<3;i++){
     const p=(age-i*130)/720;
-    if(p>=0&&p<1)this.ring(c,x,y,8+78*p,.92*(1-p),2.8-p*1.6);
+    if(p>=0&&p<1)this.ring(c,x,y,ringStart+78*p,.92*(1-p),2.8-p*1.6);
    }
    const echo=(age-160)/1150;
    if(echo>=0&&echo<1){
     const reach=Math.max(Math.hypot(w,h),this.z*ATLAS.yscale*4.1);
-    this.ring(c,x,y,25+reach*echo,Math.sin(Math.PI*echo)*.34,10*(1-echo)+1);
+    this.ring(c,x,y,ringStart+12+reach*echo,Math.sin(Math.PI*echo)*.34,10*(1-echo)+1);
    }
   }
   c.restore();
@@ -122,7 +126,7 @@ window.AtlasMap=class{
   c.strokeStyle='#f2e8d0';
   c.lineWidth=5;
   c.stroke();
-  c.strokeStyle='#302e28';
+  c.strokeStyle=ATLAS_ARROW_BLUE;
   c.lineWidth=2.1;
   c.stroke();
   c.restore();
@@ -163,7 +167,7 @@ window.AtlasMap=class{
    const y0=Math.max(0,Math.floor((-this.y/this.z-m.y)/th)),y1=Math.min(l.rows-1,Math.floor(((h-this.y)/this.z-m.y)/th));
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const key=l.meters+'/'+x+'_'+y;let entry=this.tileCache.get(key);
-    if(!entry&&request){const img=new Image();entry={img,used:performance.now()};this.tileCache.set(key,entry);img.onload=()=>this.render();img.src='assets/tiles/'+key+'.webp?v=beta-1.4-coast'}
+    if(!entry&&request){const img=new Image();entry={img,used:performance.now()};this.tileCache.set(key,entry);img.onload=()=>this.render();img.src='assets/tiles/'+key+'.webp?v=beta-1.4-ports'}
     if(!entry)continue;entry.used=performance.now();const img=entry.img;if(!img.complete||!img.naturalWidth)continue;
     const ww=Math.min(m.tileSize,l.nx-x*m.tileSize)*l.stepX*this.z,hh=Math.min(m.tileSize,l.ny-y*m.tileSize)*l.stepY*this.z;
     c.drawImage(img,(m.x+x*tw)*this.z+this.x,(m.y+y*th)*this.z+this.y,ww+.25,hh+.25);
@@ -186,10 +190,12 @@ window.AtlasMap=class{
    if(this.spectator||it.s.found)visible.push({it,x,y,rank:it.s.population||({'עיר':45000,'עיירה':12000,'מועצה מקומית':7000,'אתר היסטורי':2000}[it.s.type]||100)});
   }
   // Leave the HUD and bottom map instruments clear.
-  reserve({x:0,y:0,w:180,h:80});reserve({x:w-150,y:0,w:150,h:80});reserve({x:w/2-150,y:0,w:300,h:75});
+  reserve({x:0,y:0,w:w<=640?90:260,h:w<=640?100:135});
+  reserve({x:w-150,y:0,w:150,h:80});
+  reserve({x:w/2-150,y:0,w:300,h:75});
   const inset=this.navigationHeight();
   if(inset)reserve({x:0,y:h-inset-11,w,h:inset+11});
-  reserve({x:0,y:h-125-inset,w:58,h:125});reserve({x:w-100,y:h-115-inset,w:100,h:115});
+  reserve({x:0,y:h-115-inset,w:100,h:115});reserve({x:w-58,y:h-125-inset,w:58,h:125});
   visible.sort((a,b)=>this.isHovered(b.it)-this.isHovered(a.it)||(b.it.writeUntil>t)-(a.it.writeUntil>t)||b.rank-a.rank||a.it.s.id.localeCompare(b.it.s.id));
   for(const {it,x,y,rank} of visible){
    const highlighted=this.isHovered(it);const text=it.s.name,size=(this.spectator?(rank>=100000?16:rank>=20000?14:12):14)+(highlighted?4:0);
@@ -217,6 +223,21 @@ window.AtlasMap=class{
   if(!this.motion)return;
   Object.assign(this,this.motion.to);
   this.motion=null;
+  this.render();
+ }
+ restoreView(view){
+  this.motion=null;
+  Object.assign(this,view);
+  this.render();
+ }
+ resizeView(){
+  const {w,h}=this.viewport;
+  const {x,y,z}=this.motion?.to||this;
+  const centerX=(w/2-x)/z,centerY=(h/2-y)/z;
+  this.fit();
+  this.z=Math.max(this.minZ,Math.min(this.maxZ,z));
+  this.x=this.viewport.w/2-centerX*this.z;
+  this.y=this.viewport.h/2-centerY*this.z;
   this.render();
  }
  zoom(f,cx=this.el.clientWidth/2,cy=this.el.clientHeight/2,animate=f<1){
@@ -263,12 +284,18 @@ window.AtlasMap=class{
  cycle(direction){if(!this.items.length)return;let idx=this.keyIndex;for(let n=0;n<this.items.length;n++){idx=(idx+direction+this.items.length)%this.items.length;const it=this.items[idx],x=it.xy[0]*this.z+this.x,y=it.xy[1]*this.z+this.y;if(!it.s.found&&x>=0&&x<=this.el.clientWidth&&y>=0&&y<=this.el.clientHeight){this.keyIndex=idx;this.el.setAttribute('aria-label','נקודה אנונימית במפה; Enter לבחירה');this.render();return}}}
  bind(){
   const e=this.el;
-  e.addEventListener('wheel',ev=>{ev.preventDefault();this.zoom(Math.exp(-ev.deltaY*.002),ev.clientX,ev.clientY)},{passive:false});
+  e.addEventListener('wheel',ev=>{
+   ev.preventDefault();
+   const delta=ev.deltaY;
+   const trackpad=ev.deltaMode===0&&(ev.ctrlKey||Math.abs(delta)<30||!Number.isInteger(delta));
+   const factor=Math.exp(-delta*(trackpad ? .006 : .002));
+   this.zoom(factor,ev.clientX,ev.clientY,!trackpad&&factor<1);
+  },{passive:false});
   e.addEventListener('pointerdown',ev=>{if(ev.button!==0&&ev.pointerType==='mouse')return;this.motion=null;this.hover=null;if(!this.pointers.size){this.moved=false;this.start={x:ev.clientX,y:ev.clientY}}else this.moved=true;this.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});e.setPointerCapture(ev.pointerId)});
   e.addEventListener('pointermove',ev=>{if(!this.pointers.has(ev.pointerId)){if(this.spectator||this.active){const hit=this.nearest(ev.clientX,ev.clientY,null,false,true);const best=hit&&(this.spectator||!hit.found)?this.byId.get(hit.id):null;if(best!==this.hover){this.hover=best;this.render()}}return;}const old=this.pointers.get(ev.pointerId),now={x:ev.clientX,y:ev.clientY};if(this.pointers.size===2){const other=[...this.pointers].find(([id])=>id!==ev.pointerId)[1],a=Math.hypot(old.x-other.x,old.y-other.y),b=Math.hypot(now.x-other.x,now.y-other.y);if(a>2)this.zoom(b/a,(now.x+other.x)/2,(now.y+other.y)/2,false);this.moved=true}else{if(Math.hypot(now.x-this.start.x,now.y-this.start.y)>4)this.moved=true;if(this.moved){this.x+=now.x-old.x;this.y+=now.y-old.y;this.render();e.classList.add('dragging')}}this.pointers.set(ev.pointerId,now)});
   const end=ev=>{if(!this.pointers.has(ev.pointerId))return;const click=ev.type==='pointerup'&&!this.moved&&this.pointers.size===1;this.pointers.delete(ev.pointerId);if(!this.pointers.size)e.classList.remove('dragging');if(click&&this.active){const s=this.nearest(ev.clientX,ev.clientY,this.getTarget?.(),ev.pointerType==='touch');if(s)this.onPick(s)}else if(click&&this.spectator){const s=this.nearest(ev.clientX,ev.clientY,null,ev.pointerType==='touch');if(s)this.onInspect?.(s)}};
   e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);e.addEventListener('pointerleave',()=>{if(this.hover){this.hover=null;this.render()}});
   e.addEventListener('keydown',ev=>{if(ev.target!==e)return;const steps={ArrowLeft:[35,0],ArrowRight:[-35,0],ArrowUp:[0,35],ArrowDown:[0,-35]};if(steps[ev.key]){ev.preventDefault();this.x+=steps[ev.key][0];this.y+=steps[ev.key][1];this.render()}else if(ev.key==='+')this.zoom(1.4);else if(ev.key==='-')this.zoom(1/1.4);else if(this.active&&(ev.key==='['||ev.key===']')){ev.preventDefault();this.cycle(ev.key===']'?1:-1)}else if(this.active&&ev.key==='Enter'&&this.keyIndex>=0){ev.preventDefault();this.onPick(this.items[this.keyIndex].s)}});
-  window.addEventListener('resize',()=>this.fit());document.querySelector('#plus').onclick=()=>this.zoom(1.5);document.querySelector('#minus').onclick=()=>this.zoom(1/1.5);document.querySelector('#reset').onclick=()=>{this.fit(this.settler,this.guide,true);this.onReset?.()};
+  window.addEventListener('resize',()=>this.resizeView());document.querySelector('#plus').onclick=()=>this.zoom(1.5);document.querySelector('#minus').onclick=()=>this.zoom(1/1.5);document.querySelector('#reset').onclick=()=>{this.fit(this.settler,this.guide,true);this.onReset?.()};
  }
 };

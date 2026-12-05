@@ -293,9 +293,13 @@ dialog::-webkit-scrollbar-thumb,.result-hard::-webkit-scrollbar-thumb,#journalSt
  transform: rotate(-45deg);
  margin-top: -2px;
 }
-.journey-options { display: grid; gap: 7px; align-content: start; }
-.journey-options .action { width: 100%; min-width: 0; margin: 0; }
-.journey-options .action[aria-pressed="true"] { color: var(--panel); background: var(--ink); }
+#startMode:disabled { cursor: default; }
+#startMode:disabled::after { display: none; }
+#startMode:disabled:hover { filter: none; }
+.setting-row:has(#showClock:disabled) { opacity: .5; cursor: default; }
+#showClock:disabled { cursor: default; }
+.map-tools { left: auto; right: var(--hud-gap); }
+.cartography { right: auto; left: var(--hud-gap); }
 
 /* The dialog stays inside the viewport while its content scrolls. */
 dialog.action-dialog[open] {
@@ -317,7 +321,6 @@ dialog.action-dialog[open] {
  padding: 5px var(--dialog-side) 14px;
  touch-action: pan-y pinch-zoom;
 }
-#journeyOptions { padding-bottom: 25px; }
 .dialog-actions {
  display: flex;
  flex: none;
@@ -368,4 +371,25 @@ dialog.confirmation .reset-actions { max-width: none; margin: 0 5px 5px; }
  .dialog-heading { padding-top: 18px; }
  #resultsDialog .results-big { column-gap: 13px; }
  #resultsDialog .results-big span { font-size: 15px; }
+}
+@media (width > 640px) {
+ .hud-summary { position: absolute; top: var(--hud-gap); left: var(--hud-gap); display: grid; justify-items: center; }
+ .hud-summary h1 {
+  position: static;
+  transform: none;
+  font-size: clamp(29.25px, 3.6vw, 52.5px);
+ }
+ .hud-summary .stats { flex-direction: row; }
+}
+@media (max-width: 640px) {
+ .hud-summary { display: contents; }
+}
+.hud-summary .stats {
+ position: static;
+ border: 0;
+ background: transparent;
+ padding: 2px 0 0;
+}
+.hud-summary .stats div+div {
+ border: 0;
 }
