@@ -79,27 +79,21 @@ dotFills.length=0;
 m.draw(now+100);
 assert.deepStrictEqual(dotFills.slice(-2),['#292820','#994b3b']);
 
-m.wrong(nearby,target);
 assert.equal(m.byId.get(target.id).reveal,false);
+strokeColors.length=arcs.length=0;
+assert.equal(m.drawHint(context,1280,800,now+100),false);
+assert.deepStrictEqual(strokeColors,[]);
+assert.deepStrictEqual(arcs,[]);
 const screenPoint=m.screenPoint.bind(m);
-m.screenPoint=()=>[-80,400];
-for(const reduced of [false,true]){
- ctx.matchMedia=()=>({matches:reduced});
- for(const point of [[640,400],[-80,400]]){
-  m.screenPoint=()=>point;
-  strokeColors.length=arcs.length=0;
-  m.drawHint(context,1280,800,now);
-  assert.deepStrictEqual(strokeColors,['#302e28']);
-  assert.ok(arcs[0][0]>=192);
-  strokeColors.length=0;
-  m.drawHint(context,1280,800,now+400);
-  assert.deepStrictEqual(strokeColors,reduced?['#302e28']:['#302e28','#302e28']);
- }
-}
 now+=1000;
-m.clearHint();
 m.reveal(target);
 assert.equal(m.byId.get(target.id).reveal,true);
+m.screenPoint=()=>[640,400];
+strokeColors.length=arcs.length=0;
+m.drawHint(context,1280,800,now);
+assert.deepStrictEqual(strokeColors,['#302e28']);
+assert.equal(arcs[0][0],m.dot(target)*.66+9);
+m.screenPoint=()=>[-80,400];
 for(const reduced of [false,true]){
  ctx.matchMedia=()=>({matches:reduced});
  strokeColors.length=0;
@@ -121,4 +115,4 @@ m.found(target,500,25);
 labels.length=0;
 m.drawCelebrations(context,1280,800,now+20);
 assert.ok(labels.some(([text,,,,,fill])=>text==='+25'&&fill===streakInk));
-console.log('PASS: optional broad ripple, exact reveal and delayed ink arrow, sage score accent');
+console.log('PASS: wrong guesses give no target hints, reveal pulses and delayed ink arrow, sage score accent');

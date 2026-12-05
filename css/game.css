@@ -267,6 +267,7 @@ dialog::-webkit-scrollbar-thumb,.result-hard::-webkit-scrollbar-thumb,#journalSt
 }
 #startPanel > button { pointer-events: auto; }
 #start, #retireJourney { grid-area: action; }
+#start { opacity: 1; --print-softness: 0px; }
 #startPanel #retireJourney {
  position: static;
  transform: none;
@@ -339,7 +340,6 @@ dialog.action-dialog[open] {
 .confirmation h2 { color: var(--error); }
 dialog.confirmation .reset-actions { max-width: none; margin: 0 5px 5px; }
 .confirmation .confirm-warning { color: #fff8e9; background: var(--error); border-color: var(--error); }
-.subtle-action { min-height: 40px; padding: 4px 8px; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 4px; }
 #resultsDialog .results-big { gap: 16px; margin: 10px 0 20px; }
 #resultsDialog .results-big b { font-size: clamp(31px, 9vw, 48px); }
 #scoreFace { position: relative; justify-items: center; }

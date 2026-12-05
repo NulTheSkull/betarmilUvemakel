@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id);
 const LEVELS=[['easy',"שלום כיתה א'",50000],['big','יש אותי',20000],['medium','חברים בכל חור',5000],['hard','חנון גיאוגרפיה',100]];
 const COUNTS={easy:[10,20,30],big:[10,25,50,75],medium:[25,50,75,100],hard:[25,50,100,250],guide:[10,25,50,75],settler:[25,50,75,100]};
-let settings={difficulty:'easy',settler:false,guide:false,spectator:false,relaxed:false,sameSize:false,sound:true,music:true,showClock:true,hintRipples:true,counts:{},...Store.get('settings',{})};
+let settings={difficulty:'easy',settler:false,guide:false,spectator:false,relaxed:false,sameSize:false,sound:true,music:true,showClock:true,counts:{},...Store.get('settings',{})};
+delete settings.hintRipples;
 // Migrate settings saved when guide was a normal level.
 if(settings.difficulty==='guide'){settings.difficulty='easy';settings.guide=!settings.settler}
 if(settings.settler)settings.guide=false;
@@ -88,7 +89,6 @@ function syncJourney(){
 function syncSettings(){
  $('sameSize').checked=settings.sameSize;
  $('showClock').checked=settings.showClock;
- $('hintRipples').checked=settings.hintRipples;
  $('showClock').disabled=settings.relaxed||settings.spectator;
  draftAudio={sound:settings.sound,music:settings.music};
  syncSound();
@@ -240,7 +240,7 @@ function pick(s){
   game.streak=0;
   renderStreak();
   game.wrong.push(km(s,target));
-  map.wrong(s,settings.hintRipples&&game.wrong.length===1?target:null);
+  map.wrong(s);
   if(game.wrong.length===3){
    game.revealed++;
    map.reveal(target);
@@ -317,7 +317,6 @@ function finish(){
  g.done=true;
  map.active=false;
  if(early)map.reveal(g.pool[g.index],false);
- map.clearHint?.();
  updateJourneyControls();
  renderStreak();
  $('feedback').hidden=true;
@@ -370,7 +369,6 @@ function finish(){
   awards.push(item);
  }
  list.hidden=!list.children.length;
- $('resultsReplay').hidden=early;
  finishPresentation={score,awards,view:{x:map.x,y:map.y,z:map.z},early};
  playFinishPresentation();
 }
@@ -384,13 +382,12 @@ function settleFinishPresentation(){
  presentation.awards.forEach(el=>{delete el.dataset.pending});
  map.finishMotion?.();
 }
-function playFinishPresentation(replay=false){
+function playFinishPresentation(){
  const presentation=finishPresentation;
  if(!presentation)return;
  if(finishAnimation)settleFinishPresentation();
- const {score,awards,view,early}=presentation;
+ const {score,awards,early}=presentation;
  const animated=!!map.canvas&&!early&&!reducedMotion();
- if(replay&&animated)Object.assign(map,view);
  if(!early)map.fit(settings.settler,settings.guide,animated);
  play('finish');
  showDialog('resultsDialog');
@@ -503,15 +500,13 @@ function showHistory(){journalTab(false);const snap=Journal.snapshot(),list=$('h
 LEVELS.forEach(([id,name])=>{const row=document.createElement('label');row.className='setting-row';const text=document.createElement('span');text.textContent=name;const input=document.createElement('input');input.type='radio';input.name='difficulty';input.value=id;input.className='square';input.onchange=renderCount;row.append(text,input);$('difficultyList').append(row);const host=document.createElement('div');host.id='countHost-'+id;$('difficultyList').append(host)});
 function activeJourney(){return !!game&&!game.done}
 function settingsDraft(){
- return {...draftAudio,sameSize:$('sameSize').checked,showClock:$('showClock').checked,
-  hintRipples:$('hintRipples').checked};
+ return {...draftAudio,sameSize:$('sameSize').checked,showClock:$('showClock').checked};
 }
 function changedSettings(next){
  return Object.keys(next).some(key=>settings[key]!==next[key]);
 }
 function applySettings(next){
  if(!$('settingsDialog').open||$('settingsDialog').closing)return;
- if(settings.hintRipples&&!next.hintRipples&&activeJourney()&&game.wrong.length<3)map.clearHint();
  settings={...settings,...next};
  persist();
  syncSound();
@@ -589,9 +584,8 @@ for(const key of ['sound','music'])$(key).onclick=()=>{
  syncSound(draftAudio);
 };
 $('history').onclick=showHistory;
-$('resultsReplay').onclick=()=>playFinishPresentation(true);
-$('resultsDialog').addEventListener('click',event=>{
- if(finishAnimation&&!event.target.closest('#resultsReplay'))settleFinishPresentation();
+$('resultsDialog').addEventListener('click',()=>{
+ if(finishAnimation)settleFinishPresentation();
 });
 $('resultsDialog').addEventListener('close',()=>{
  settleFinishPresentation();
@@ -620,15 +614,9 @@ for(const id of ['detailToggle','historyToggle']){
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeDialog(b.dataset.close));['settingsDialog','historyDialog','journeyDialog'].forEach(id=>$(id).addEventListener('close',resume));
 document.addEventListener('close',()=>pendingAnswer?.(),true);
-// A tooltip is placed inside the open dialog (top-layer safe) and is keyboard/touch accessible.
+// Keep the tooltip in the dialog's top layer.
 const tip=$('tooltip');function hideTip(){tip.hidden=true}
-function bindTip(b){function show(){const dlg=b.closest('dialog');dlg.append(tip);tip.textContent=b.dataset.tip;tip.hidden=false;const r=b.getBoundingClientRect(),tr=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-tr.width-8,r.left-tr.width/2))+'px';tip.style.top=Math.min(innerHeight-tr.height-8,r.bottom+7)+'px'}b.addEventListener('mouseenter',show);b.addEventListener('mouseleave',hideTip);
- if(b.tagName==='BUTTON'){
-  b.addEventListener('focus',show);
-  b.addEventListener('blur',hideTip);
-  b.addEventListener('click',show);
- }
-}
+function bindTip(b){function show(){const dlg=b.closest('dialog');dlg.append(tip);tip.textContent=b.dataset.tip;tip.hidden=false;const r=b.getBoundingClientRect(),tr=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-tr.width-8,r.left-tr.width/2))+'px';tip.style.top=Math.min(innerHeight-tr.height-8,r.bottom+7)+'px'}b.addEventListener('mouseenter',show);b.addEventListener('mouseleave',hideTip);}
 document.querySelectorAll('[data-tip]').forEach(bindTip);['settingsDialog','journeyDialog','resultsDialog'].forEach(id=>$(id).addEventListener('close',hideTip));
 $('info').onclick=()=>{pause();showDialog('infoDialog')};
 $('infoDialog').addEventListener('close',()=>{Store.set('welcomeSeen',true);resume()});$('welcomeGo').onclick=()=>closeDialog('infoDialog',()=>{if(!settings.spectator&&(!game||game.done))start()});
