@@ -6,11 +6,15 @@ import io
 import json
 import math
 from pathlib import Path
+import re
 from zipfile import ZipFile
 
 import numpy as np
 from PIL import Image
 import rasterio
+from rasterio.enums import MergeAlg
+from rasterio.features import rasterize
+from rasterio.transform import Affine
 from rasterio.windows import Window
 
 
@@ -36,10 +40,37 @@ def index_sources(folder, stack):
     return sources
 
 
-def coverage(sources, box, size):
+def israel_shapes(atlas):
+    path = read_config('regions.js')['israel']
+    # The atlas stores closed M/L rings. Use the same even-odd rule as Canvas.
+    number = r'-?\d+(?:\.\d+)?'
+    point = rf'({number}),({number})'
+    rings = re.findall(rf'M{point}(?:L{number},{number}){{2,}}Z', path)
+    segments = re.findall(r'M[^M]+Z', path)
+    if not segments or len(rings) != len(segments) or ''.join(segments) != path:
+        raise ValueError('Unexpected format for the atlas Israel mask')
+    shapes = []
+    for segment in segments:
+        ring = [
+            ((atlas['left'] + float(x) / atlas['xscale']) * CELLS_PER_DEGREE,
+             (float(y) / atlas['yscale'] - atlas['top']) * CELLS_PER_DEGREE)
+            for x, y in re.findall(point, segment)
+        ]
+        if ring[0] != ring[-1]:
+            ring.append(ring[0])
+        shapes.append({'type': 'Polygon', 'coordinates': [ring]})
+    return shapes
+
+
+def coverage(sources, israel, box, size):
     left, top, right, bottom = box
     x0, y0, x1, y1 = math.floor(left), math.floor(top), math.ceil(right), math.ceil(bottom)
-    mask = np.zeros((y1 - y0, x1 - x0), dtype=np.uint8)
+    shape = (y1 - y0, x1 - x0)
+    inside = rasterize(israel, out_shape=shape, transform=Affine.translation(x0, y0),
+                       merge_alg=MergeAlg.add, dtype='uint8') % 2 != 0
+    if not inside.any():
+        return Image.new('L', size)
+    mask = np.zeros(shape, dtype=np.uint8)
     covered = 0
     for source, sx, sy in sources:
         a, b = max(x0, sx), max(y0, sy)
@@ -47,7 +78,8 @@ def coverage(sources, box, size):
         if a >= c or b >= d:
             continue
         native = source.read(1, window=Window(a - sx, b - sy, c - a, d - b))
-        mask[b - y0:d - y0, a - x0:c - x0] = (native == 50).astype(np.uint8) * 255
+        section = np.s_[b - y0:d - y0, a - x0:c - x0]
+        mask[section] = ((native == 50) & inside[section]) * 255
         covered += (c - a) * (d - b)
     if covered != mask.size:
         raise ValueError(f'WorldCover source tiles do not fully cover {box}')
@@ -59,6 +91,7 @@ def coverage(sources, box, size):
 def build(archive, folder):
     atlas = read_config('map-regions.js')
     raster = read_config('raster-map.js')
+    israel = israel_shapes(atlas)
     tile_size = raster['tileSize']
     with ExitStack() as stack:
         sources = index_sources(folder, stack)
@@ -77,7 +110,7 @@ def build(archive, folder):
                     w = min(tile_size, level['nx'] - px)
                     h = min(tile_size, level['ny'] - py)
                     bounds = west + px * dx, py * dy - north, west + (px + w) * dx, (py + h) * dy - north
-                    mask = coverage(sources, tuple(v * CELLS_PER_DEGREE for v in bounds), (w, h))
+                    mask = coverage(sources, israel, tuple(v * CELLS_PER_DEGREE for v in bounds), (w, h))
                     name = f"assets/tiles/{level['meters']}/{x}_{y}.webp"
                     original = base.read(prefix + name)
                     target = ROOT / name

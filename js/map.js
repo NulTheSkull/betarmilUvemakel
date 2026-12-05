@@ -66,7 +66,7 @@ window.AtlasMap=class{
    const y0=Math.max(0,Math.floor((-this.y/this.z-m.y)/th)),y1=Math.min(l.rows-1,Math.floor(((h-this.y)/this.z-m.y)/th));
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const key=l.meters+'/'+x+'_'+y;let entry=this.tileCache.get(key);
-    if(!entry&&request){const img=new Image();entry={img,used:performance.now()};this.tileCache.set(key,entry);img.onload=()=>this.render();img.src='assets/tiles/'+key+'.webp?v=beta-1.3-map'}
+    if(!entry&&request){const img=new Image();entry={img,used:performance.now()};this.tileCache.set(key,entry);img.onload=()=>this.render();img.src='assets/tiles/'+key+'.webp?v=beta-1.3-israel'}
     if(!entry)continue;entry.used=performance.now();const img=entry.img;if(!img.complete||!img.naturalWidth)continue;
     const ww=Math.min(m.tileSize,l.nx-x*m.tileSize)*l.stepX*this.z,hh=Math.min(m.tileSize,l.ny-y*m.tileSize)*l.stepY*this.z;
     c.drawImage(img,(m.x+x*tw)*this.z+this.x,(m.y+y*th)*this.z+this.y,ww+.25,hh+.25);

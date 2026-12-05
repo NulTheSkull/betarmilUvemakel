@@ -70,9 +70,21 @@ function showNextToast(){
  }
  play('achievement');
  setTimeout(()=>{
-  if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover();
-  el.hidden=true;
-  showNextToast();
+  const hide=()=>{
+   if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover();
+   el.hidden=true;
+   showNextToast();
+  };
+  if(!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){hide();return}
+  const mobile=matchMedia('(max-width: 640px)').matches;
+  const fold=mobile
+   ?['perspective(600px) rotateX(-25deg)','perspective(600px) translateY(-12px) rotateX(-86deg)']
+   :['perspective(600px) rotateY(25deg)','perspective(600px) translateX(18px) rotateY(86deg)'];
+  el.animate([
+   {opacity:1,transform:'none'},
+   {opacity:.9,transform:fold[0],offset:.42},
+   {opacity:0,transform:fold[1]}
+  ],{duration:320,easing:'cubic-bezier(.4,0,.72,1)'}).finished.then(hide,hide);
  },3700);
 }
 function showFeedback(text){clearTimeout(feedbackTimer);$('feedback').textContent=text;$('feedback').hidden=false;feedbackTimer=setTimeout(()=>$('feedback').hidden=true,1700)}
