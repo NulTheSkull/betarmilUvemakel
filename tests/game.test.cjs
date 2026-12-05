@@ -7,7 +7,18 @@ for(const f of ['data/cbs2025.js','data/settlements.js','data/facts.js','data/ov
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('pool(settings).length'),39);assert.equal(run('pool({...settings,settler:true}).length'),557);assert.equal(run('pool({...settings,difficulty:"hard"}).some(s=>s.id==="degania")'),true);assert.equal(run('pool({...settings,difficulty:"easy"}).some(s=>s.id==="degania")'),false);assert.equal(run('pool({...settings,guide:true}).some(s=>s.id==="historic-394787428")'),true);
 run('start()');run('pick(game.pool[1]);pick(game.pool[1]);pick(game.pool[1]);');assert.equal(run('game.mistakes'),3);assert.equal(run('map.reveals.length'),1);run('pick(game.pool[2])');assert.equal(run('game.mistakes'),3);run('pick(game.pool[0])');assert.equal(run('game.index'),1);assert.equal(run('game.points'),0);assert.equal(run('game.wrong.length'),0);run('while(!game.done)pick(game.pool[game.index])');assert.equal(run('game.first'),38);assert.equal(run('Store.data.records.length'),1);assert.ok(run('Store.data.records[0].score<100'));
-run('start();while(!game.done)pick(game.pool[game.index])');assert.equal(run('Store.data.records[1].score'),100);
+assert.equal($('resultsDialog').open,true);
+run('closeDialog("resultsDialog")');
+assert.equal($('resultsDialog').open,false);
+assert.equal($('startPanel').hidden,false);
+$('start').onclick();
+assert.equal(run('game.done'),false);
+assert.equal($('startPanel').hidden,true);
+run('while(!game.done)pick(game.pool[game.index])');assert.equal(run('Store.data.records[1].score'),100);
+$('replay').onclick();
+assert.equal($('resultsDialog').open,false);
+assert.equal(run('game.done'),false);
+assert.equal($('startPanel').hidden,true);
 run('settings.relaxed=true;settings.settler=true;start();pick(game.pool[0])');assert.equal(run('game.clock'),null);assert.equal(run('game.locked'),true);assert.equal($('factDialog').open,true);run('while(!game.done){next();if(!game.done)pick(game.pool[game.index])}');assert.equal(run('Store.data.records[2].score'),null);assert.equal(run('Store.data.records[2].time'),null);
 console.log('PASS: pool selection, mode combinations, three-strike reveal, per-question reset, perfect score, relaxed facts, history');
 
@@ -47,4 +58,6 @@ assert.ok(html.includes('מצב מורה לשל&quot;ח'));
 assert.ok(html.indexOf('id="spectator"')<html.indexOf('id="sameSize"'));
 assert.ok(html.includes('data-tip="האם אתם רוצים לראות כמה זמן אתם במסע? (הזמן עדיין נמדד, רק ברקע בלי שתראו)"'));
 assert.match(html,/יאללה!<\/button><p class="about-version">בטא 1\.2<\/p>/);
+run('setDetails(true)');assert.equal($('detailWrap').inert,false);
+run('setDetails(false)');assert.equal($('detailWrap').inert,true);
 console.log('PASS: Beta 1.2 settings, About version and legacy history labels');

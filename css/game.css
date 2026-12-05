@@ -81,7 +81,16 @@ dialog{background:var(--panel) url('../assets/paper.webp') center/cover no-repea
 .welcome-info{width:min(520px,calc(100vw - 32px));line-height:1.5;max-height:calc(100dvh - 30px)}
 .welcome-info blockquote{margin:16px 0;padding:12px 0;border-block:1px solid var(--line);font-size:19px;text-align:center}.welcome-info cite{display:block;text-align:left;font-style:normal;font-size:15px;margin-top:7px}.welcome-info footer{border-top:1px solid var(--line);padding-top:12px;margin-top:18px;color:var(--muted);font-size:14px}.welcome-info p{margin:12px 0}
 .audio-controls{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:15px}.audio-toggle{background:none;border:0;padding:3px;width:34px;height:34px;display:grid;place-items:center}.audio-toggle svg{width:100%;height:100%;stroke:var(--ink);stroke-width:1.3;fill:none}.audio-toggle[aria-pressed=true] .mute-line{display:block}.audio-toggle[aria-pressed=true]{opacity:.6}
-.detail-toggle{width:100%;text-align:right;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;display:flex;justify-content:space-between}.detail-toggle span{transition:transform .28s}.detail-toggle[aria-expanded=true] span{transform:rotate(180deg)}.detail-wrap{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .38s ease,opacity .3s}.detail-wrap.expanded{grid-template-rows:1fr;opacity:1}.detail-wrap>div{min-height:0;overflow:hidden}
+.detail-toggle{width:100%;text-align:right;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;display:flex;justify-content:space-between}.detail-toggle span{transition:transform .28s}.detail-toggle[aria-expanded=true] span{transform:rotate(180deg)}.detail-wrap{
+ display:grid;
+ grid-template-rows:0fr;
+ opacity:0;
+ transition:grid-template-rows .38s ease,opacity .38s ease;
+}
+.detail-wrap.expanded,details[open]>.detail-wrap{grid-template-rows:1fr;opacity:1}
+.detail-wrap>div{min-height:0;overflow:hidden}
+details[open]>.detail-wrap{animation:details-expand .38s ease}
+@keyframes details-expand{from{grid-template-rows:0fr;opacity:0}}
 .record-stamp{color:#98513c;border:3px double #98513c;display:table;margin:12px auto 24px;padding:7px 17px;transform:rotate(-5deg);font-size:25px;text-align:center;animation:stamp-in .38s ease-out}.record-stamp small{display:block;font-size:12px}.record-stamp[hidden]{display:none}@keyframes stamp-in{from{opacity:0;transform:scale(1.3) rotate(-9deg)}to{opacity:1;transform:scale(1) rotate(-5deg)}}
 #journalStats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid var(--line);padding:14px 0}#journalStats>div{display:grid;gap:3px}#journalStats span{font-size:14px;color:var(--muted)}#journalStats b{font-size:28px;font-weight:normal;line-height:1.1}.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 8px;margin:15px 0 25px}.achievement-card{text-align:center;display:grid;justify-items:center;align-content:start;gap:5px}.achievement-card.locked{opacity:.36}.achievement-icon{width:64px;height:64px;border:3px double #986e4e;border-radius:50%;display:grid;place-items:center;color:#986e4e;font-family:Georgia,serif;font-size:32px;line-height:1;transform:rotate(-7deg)}.achievement-card b{font-weight:normal;font-size:16px}.achievement-card small{font-size:12px;line-height:1.3;color:var(--muted)}.journal-region{display:grid;grid-template-columns:1fr 1fr 65px;align-items:center;gap:7px;margin:9px 0;font-size:14px}.journal-region .result-bar-fill{background:#718269}#journalRegions{margin-bottom:22px}.achievement-toast{
  position:fixed;
@@ -98,14 +107,24 @@ dialog{background:var(--panel) url('../assets/paper.webp') center/cover no-repea
 @media(max-width:960px){
  body:has(#question:not([hidden])) .achievement-toast{top:166px}
 }
-@media(prefers-reduced-motion:reduce){.detail-wrap,.detail-toggle span{transition:none}.record-stamp{animation:none}}
+@media(prefers-reduced-motion:reduce){.detail-wrap,.detail-toggle span{transition:none}.record-stamp,details[open]>.detail-wrap{animation:none}}
 
 /* 0.11 — paper tabs, unobtrusive scrollbars, and creator credit. */
 .creator-credit{margin:9px 0 0!important}
 .creator-credit a{color:inherit;text-underline-offset:3px}
 .journal-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin:0 0 16px}
-.journal-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px 5px;font-size:20px;color:var(--muted)}
+.journal-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px 5px;font-size:20px;color:var(--muted);transition:border-color .22s,color .22s}
 .journal-tabs button[aria-selected=true]{border-bottom-color:var(--ink);color:var(--ink)}
+#historyDialog [role=tabpanel]{animation:journal-tab-in .24s ease-out}
+#journalDataPanel{--tab-offset:12px}
+#journalStampsPanel{--tab-offset:-12px}
+@keyframes journal-tab-in{
+ from{opacity:0;transform:translateX(var(--tab-offset))}
+ to{opacity:1;transform:translateX(0)}
+}
+@media(prefers-reduced-motion:reduce){
+ #historyDialog [role=tabpanel]{animation:none}
+}
 #journalStampsPanel{max-height:min(58vh,480px);overflow-y:auto;overflow-x:hidden;padding:0 5px}
 #journalStampsPanel .achievement-grid{margin:12px 0}
 dialog,.result-hard,#journalStampsPanel,#historyList{scrollbar-width:thin;scrollbar-color:#64513b transparent}
