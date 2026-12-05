@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const LEVELS=[['easy',"שלום כיתה א'",50000],['big','יש אותי',20000],['medium','חברים בכל חור',5000],['hard','חנון גיאוגרפיה',100]];
+const LEVELS=[['easy',"שלום כיתה א'",50000],['big','עורך דיווחי תנועה',20000],['medium','מדריך טיולים',5000],['hard','חנון גיאוגרפיה',100]];
 const COUNTS={easy:[10,20,30],big:[10,25,50,75],medium:[25,50,75,100],hard:[25,50,100,250],guide:[10,25,50,75],settler:[25,50,75,100]};
 let settings={difficulty:'easy',settler:false,guide:false,spectator:false,relaxed:false,sameSize:false,sound:true,music:true,showClock:true,counts:{},...Store.get('settings',{})};
 delete settings.hintRipples;

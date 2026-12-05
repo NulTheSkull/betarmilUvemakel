@@ -29,9 +29,10 @@ window.Journal=(()=>{
  const places=()=>SETTLEMENTS.filter(eligible);
  const modeAliases=new Map([
   ["שלום כיתה א'",'easy'],['שלום כיתה א׳','easy'],
-  ['מכיר את הארץ בגדול','big'],['יש אותי','big'],
+  ['מכיר את הארץ בגדול','big'],['יש אותי','big'],['עורך דיווחי תנועה','big'],
   ['יש לי חברים בכל חור','medium'],['חברים בכל חור','medium'],
   ['חנון גיאוגרפיה','hard'],['מצב מתנחל','settler'],
+  // Legacy records without a modeId used this label for the historical-sites mode.
   ['מדריך טיולים','guide'],['מצב מדריך טיולים','guide'],
   ['מצב מורה לשלח','guide'],['מצב מורה לשל"ח','guide']
  ]);

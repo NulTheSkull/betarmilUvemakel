@@ -103,9 +103,12 @@ console.log('PASS: clock display preserves active session and timing, journal ta
 const html=fs.readFileSync('index.html','utf8');
 assert.match(html,/<button[^>]*id="resultsBack"[^>]*data-close="resultsDialog"[^>]*>חזרה למפה<\/button>/);
 assert.deepStrictEqual(radios.map(input=>input.value),['easy','big','medium','hard']);
-assert.deepStrictEqual($('difficultyList').children.filter(row=>row.className==='setting-row').map(row=>row.children[0].textContent),["שלום כיתה א'",'יש אותי','חברים בכל חור','חנון גיאוגרפיה']);
+assert.deepStrictEqual($('difficultyList').children.filter(row=>row.className==='setting-row').map(row=>row.children[0].textContent),["שלום כיתה א'",'עורך דיווחי תנועה','מדריך טיולים','חנון גיאוגרפיה']);
 assert.equal(run('levelName({...settings,settler:false,guide:true})'),'מצב מורה לשל"ח');
-assert.equal(run('levelNameForRecord({mode:"מכיר את הארץ בגדול"})'),'יש אותי');
+assert.equal(run('levelNameForRecord({mode:"מכיר את הארץ בגדול"})'),'עורך דיווחי תנועה');
+assert.equal(run('levelNameForRecord({mode:"חברים בכל חור"})'),'מדריך טיולים');
+assert.equal(run('levelNameForRecord({modeId:"medium",mode:"מדריך טיולים"})'),'מדריך טיולים');
+assert.equal(run('levelNameForRecord({mode:"מדריך טיולים"})'),'מצב מורה לשל"ח');
 assert.equal(run('levelNameForRecord({mode:"מצב מדריך טיולים"})'),'מצב מורה לשל"ח');
 assert.ok(html.includes('מצב מורה לשל&quot;ח'));
 const settingsMarkup=html.match(/<dialog id="settingsDialog"[\s\S]*?<\/dialog>/)[0];
