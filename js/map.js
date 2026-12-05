@@ -1,4 +1,5 @@
 // Fast atlas renderer: pre-rendered local raster backgrounds + screen-space points.
+const ATLAS_ANSWERED_INK='#615541';
 window.AtlasMap=class{
  constructor(onPick){
   this.el=document.querySelector('#map');this.canvas=document.querySelector('#atlasCanvas');this.ctx=this.canvas.getContext('2d',{alpha:false});this.onPick=onPick;
@@ -46,8 +47,11 @@ window.AtlasMap=class{
   let animate=false;
   // Draw only visible points. No individual DOM positioning, filters or SVG paths per frame.
   for(const it of this.items){const x=it.xy[0]*this.z+this.x,y=it.xy[1]*this.z+this.y;if(x<-20||x>w+20||y<-20||y>h+20)continue;let r=this.dot(it.s)/2;if(this.isHovered(it))r*=1.32;const wrong=it.wrongUntil>t;if(wrong||it.reveal){animate=true;if(it.reveal||wrong){c.beginPath();c.arc(x,y,r+3+2*Math.sin(t/100),0,Math.PI*2);c.fillStyle='#994b3b55';c.fill()}}
-   c.globalAlpha=this.pointOpacity(it);
-   c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=wrong||it.reveal&&Math.sin(t/125)>.1?'#994b3b':'#292820';c.fill();c.strokeStyle='#f0e6cc';c.lineWidth=.6;c.stroke();c.globalAlpha=1;
+   const answered=it.s.found&&!this.spectator;
+   c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+   c.fillStyle=answered?ATLAS_ANSWERED_INK:wrong||it.reveal&&Math.sin(t/125)>.1?'#994b3b':'#292820';
+   c.fill();
+   if(!answered){c.strokeStyle='#f0e6cc';c.lineWidth=.6;c.stroke()}
    if(this.active&&this.items[this.keyIndex]===it){c.beginPath();c.arc(x,y,r+5,0,Math.PI*2);c.strokeStyle='#994b3b';c.lineWidth=1.3;c.stroke()}
   }
   if(this.drawLabels(c,w,h,t))animate=true;
@@ -100,13 +104,15 @@ window.AtlasMap=class{
    const positions=[[x+r,y-hh/2],[x-r-ww,y-hh/2],[x-ww/2,y+r],[x-ww/2,y-r-hh],[x+r,y+r],[x-r-ww,y-r-hh],[x+r,y-r-hh],[x-r-ww,y+r]];
    const fresh=it.writeUntil>t;let box=positions.map(([xx,yy])=>({x:xx,y:yy,w:ww,h:hh})).find(free);if(!box&&(fresh||highlighted)){box={x:Math.max(4,Math.min(w-ww-4,x+r)),y:Math.max(4,Math.min(h-hh-4,y-hh/2)),w:ww,h:hh}}if(!box)continue;reserve(box);
    if(fresh&&typeof c.clip==='function'){animate=true;const frac=Math.max(.06,Math.min(1,(t-it.writeStart)/(it.writeUntil-it.writeStart)));c.save();c.beginPath();c.rect(box.x+ww*(1-frac)-2,box.y-3,ww*frac+4,hh+6);c.clip();}
-   c.globalAlpha=this.pointOpacity(it);
-   c.lineWidth=highlighted?3:2;c.strokeStyle='#eee6cde8';c.strokeText(text,box.x+2,box.y+hh/2);c.fillStyle='#292820';c.fillText(text,box.x+2,box.y+hh/2);c.globalAlpha=1;if(fresh&&typeof c.clip==='function')c.restore();
+   const answered=it.s.found&&!this.spectator;
+   if(!answered){c.lineWidth=highlighted?3:2;c.strokeStyle='#eee6cde8';c.strokeText(text,box.x+2,box.y+hh/2)}
+   c.fillStyle=answered?ATLAS_ANSWERED_INK:'#292820';
+   c.fillText(text,box.x+2,box.y+hh/2);
+   if(fresh&&typeof c.clip==='function')c.restore();
   }
   return animate;
  }
  isHovered(it){return this.hover===it&&(this.spectator||(this.active&&!it.s.found))}
- pointOpacity(it){return it.s.found&&!this.spectator ? .75 : 1}
  dot(s){return this.same?11:7+16.1*Math.pow(Math.max(0,Math.min(1,Math.log10(Math.max(100,s.population||100)/100)/4)),2.2)}
  moveView(from,to,duration=180){
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||Math.abs(from.z-to.z)<1e-7&&Math.abs(from.x-to.x)<.1&&Math.abs(from.y-to.y)<.1){Object.assign(this,to);this.motion=null;this.render();return}

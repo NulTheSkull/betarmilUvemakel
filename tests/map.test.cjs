@@ -1,6 +1,8 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
 const texts=[],labels=[],arcs=[],images=[],fills=[],elements={},listeners={};
-const context={setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(x,y,r){arcs.push([r,this.globalAlpha])},fill(...a){if(a.length)fills.push(a)},stroke(){},strokeText(){},fillText(s,x,y){texts.push(s);labels.push([s,x,y,this.font,this.globalAlpha])},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){}};
+let dotStrokes=0,textStrokes=0;
+const dotFills=[];
+const context={globalAlpha:1,setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(x,y,r){arcs.push([r,this.globalAlpha])},fill(...a){if(a.length)fills.push(a);else dotFills.push(this.fillStyle)},stroke(...args){if(!args.length)dotStrokes++},strokeText(){textStrokes++},fillText(s,x,y){texts.push(s);labels.push([s,x,y,this.font,this.globalAlpha,this.fillStyle])},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){}};
 function el(k){return elements[k]??=( {clientWidth:1280,clientHeight:800,width:0,height:0,style:{},classList:{add(){},remove(){}},addEventListener(name,listener){listeners[name]=listener},setAttribute(){},getContext(){return context}})}
 const ctx={console,Math,Map,Path2D:class{constructor(path){this.path=path}},performance:{now:()=>1000},Image:class{constructor(){this.complete=true;this.naturalWidth=100}},document:{querySelector:el},window:null,requestAnimationFrame:()=>1};ctx.window=ctx;ctx.devicePixelRatio=1;ctx.addEventListener=()=>{};vm.createContext(ctx);
 for(const f of ['data/map-regions.js','data/raster-map.js','data/regions.js','js/map.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
@@ -24,22 +26,28 @@ m.active=true;
 m.points([place],false,false);
 const pointer={pointerId:1,clientX:m.items[0].xy[0]*m.z+m.x,clientY:m.items[0].xy[1]*m.z+m.y};
 function capture(){
- arcs.length=0;labels.length=0;m.draw(1000);
- return {dot:arcs.at(-1),labels:[...labels]};
+ arcs.length=0;labels.length=0;dotFills.length=0;dotStrokes=textStrokes=0;m.draw(1000);
+ return {dot:arcs.at(-1),labels:[...labels],dotFill:dotFills.at(-1),dotStrokes,textStrokes};
 }
 const foundBefore=capture();
 listeners.pointermove(pointer);
 assert.equal(m.hover,null);
 assert.deepStrictEqual(capture(),foundBefore);
-assert.equal(foundBefore.dot[1],.75);
+assert.equal(foundBefore.dot[1],1);
+assert.equal(foundBefore.dotFill,"#615541");
+assert.equal(foundBefore.dotStrokes,0);
 assert.equal(foundBefore.labels.length,1);
-assert.equal(foundBefore.labels[0][4],.75);
+assert.equal(foundBefore.labels[0][4],1);
+assert.equal(foundBefore.labels[0][5],foundBefore.dotFill);
+assert.equal(foundBefore.textStrokes,0);
 place.found=false;
 const unfoundBefore=capture();
 listeners.pointermove(pointer);
 const unfoundAfter=capture();
 assert.ok(unfoundAfter.dot[0]>unfoundBefore.dot[0]);
 assert.equal(unfoundAfter.dot[1],1);
+assert.equal(unfoundAfter.dotFill,"#292820");
+assert.equal(unfoundAfter.dotStrokes,1);
 assert.equal(unfoundAfter.labels.length,0);
 place.found=true;
 m.points([place],false,true);
@@ -50,4 +58,5 @@ assert.ok(spectatorAfter.dot[0]>spectatorBefore.dot[0]);
 assert.equal(spectatorAfter.labels.length,1);
 assert.match(spectatorAfter.labels[0][3],/^bold /);
 assert.equal(spectatorAfter.labels[0][4],1);
+assert.equal(spectatorAfter.textStrokes,1);
 console.log('PASS: found markers and labels stay static on hover, with normal unfound and spectator hover');
