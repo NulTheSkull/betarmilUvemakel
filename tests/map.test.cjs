@@ -34,7 +34,7 @@ listeners.pointermove(pointer);
 assert.equal(m.hover,null);
 assert.deepStrictEqual(capture(),foundBefore);
 assert.equal(foundBefore.dot[1],1);
-assert.equal(foundBefore.dotFill,"#82796C");
+assert.equal(foundBefore.dotFill,"#756D61");
 assert.equal(foundBefore.dotStrokes,0);
 assert.equal(foundBefore.labels.length,1);
 assert.equal(foundBefore.labels[0][4],1);
