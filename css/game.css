@@ -85,7 +85,7 @@ dialog{background:var(--panel) url('../assets/paper.webp') center/cover no-repea
 @media(prefers-reduced-motion:reduce){.detail-wrap,.detail-toggle span{transition:none}.record-stamp,.achievement-toast{animation:none}}
 
 /* 0.11 — paper tabs, unobtrusive scrollbars, and creator credit. */
-.creator-credit{margin:9px 0 0!important;opacity:.84}
+.creator-credit{margin:9px 0 0!important}
 .creator-credit a{color:inherit;text-underline-offset:3px}
 .journal-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin:0 0 16px}
 .journal-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px 5px;font-size:20px;color:var(--muted)}
@@ -96,3 +96,5 @@ dialog,.result-hard,#journalStampsPanel,#historyList{scrollbar-width:thin;scroll
 dialog::-webkit-scrollbar,.result-hard::-webkit-scrollbar,#journalStampsPanel::-webkit-scrollbar,#historyList::-webkit-scrollbar{width:8px;height:8px}
 dialog::-webkit-scrollbar-track,.result-hard::-webkit-scrollbar-track,#journalStampsPanel::-webkit-scrollbar-track,#historyList::-webkit-scrollbar-track{background:transparent}
 dialog::-webkit-scrollbar-thumb,.result-hard::-webkit-scrollbar-thumb,#journalStampsPanel::-webkit-scrollbar-thumb,#historyList::-webkit-scrollbar-thumb{background:#64513b;border:2px solid transparent;background-clip:padding-box;border-radius:0}
+
+.welcome-info .about-version{margin:6px 0 0;text-align:center;color:var(--muted);font-size:13px;opacity:.75}
