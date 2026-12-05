@@ -5,7 +5,8 @@ const dotFills=[];
 const context={globalAlpha:1,setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(x,y,r){arcs.push([r,this.globalAlpha])},fill(...a){if(a.length)fills.push(a);else dotFills.push(this.fillStyle)},stroke(...args){if(!args.length){dotStrokes++;strokeColors.push(this.strokeStyle)}else boundaries.push(...args)},strokeText(){textStrokes++},fillText(s,x,y){texts.push(s);labels.push([s,x,y,this.font,this.globalAlpha,this.fillStyle])},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){},rotate(){},moveTo(){},lineTo(){}};
 function el(k){return elements[k]??=( {clientWidth:1280,clientHeight:800,width:0,height:0,style:{},classList:{add(){},remove(){}},addEventListener(name,listener){listeners[name]=listener},setAttribute(){},getContext(){return context}})}
 let now=1000;
-const ctx={console,Math,Map,Path2D:class{constructor(path){this.path=path}},performance:{now:()=>now},Image:class{constructor(){this.complete=true;this.naturalWidth=100}},document:{querySelector:el},window:null,requestAnimationFrame:()=>1};ctx.window=ctx;ctx.devicePixelRatio=1;ctx.addEventListener=()=>{};vm.createContext(ctx);
+const streakInk=fs.readFileSync('css/theme.css','utf8').match(/--streak-ink:(#[\da-f]{6})/i)[1];
+const ctx={console,Math,Map,getComputedStyle:()=>({getPropertyValue:key=>key==='--streak-ink'?streakInk:''}),Path2D:class{constructor(path){this.path=path}},performance:{now:()=>now},Image:class{constructor(){this.complete=true;this.naturalWidth=100}},document:{querySelector:el},window:null,requestAnimationFrame:()=>1};ctx.window=ctx;ctx.devicePixelRatio=1;ctx.addEventListener=()=>{};vm.createContext(ctx);
 for(const f of ['data/map-regions.js','data/raster-map.js','data/regions.js','js/map.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const m=new ctx.AtlasMap(()=>{});const place={id:'x',name:'ירושלים',lat:31.768,lon:35.21,population:1000000,found:false};m.points([place],false,true);m.draw(1000);assert.ok(images.length>=2);assert.ok(texts.includes('ירושלים'));
 texts.length=0;m.points([place],false,false);m.draw(1000);assert.equal(texts.length,0);const [x,y]=m.project(place);assert.equal(m.nearest(x*m.z+m.x,y*m.z+m.y).id,'x');place.found=true;m.found(place);m.draw(1000);assert.ok(texts.includes('ירושלים'));assert.equal(m.nearest(x*m.z+m.x,y*m.z+m.y),null);
@@ -72,24 +73,33 @@ m.points([target,nearby],false);
 m.getTarget=()=>target;
 // Simulate a target that was clicked as a wrong answer to the preceding question.
 m.byId.get(target.id).wrongUntil=now+480;
-m.wrong(nearby,target);
+m.wrong(nearby);
+assert.equal(m.hint,null);
 dotFills.length=0;
 m.draw(now+100);
 assert.deepStrictEqual(dotFills.slice(-2),['#292820','#994b3b']);
 
+m.wrong(nearby,target);
+assert.equal(m.byId.get(target.id).reveal,false);
 const screenPoint=m.screenPoint.bind(m);
 m.screenPoint=()=>[-80,400];
 for(const reduced of [false,true]){
  ctx.matchMedia=()=>({matches:reduced});
- strokeColors.length=arcs.length=0;
- m.drawHint(context,1280,800,now+100);
- assert.deepStrictEqual(strokeColors,[]);
- assert.deepStrictEqual(arcs,[]);
- m.drawHint(context,1280,800,now+700);
- assert.deepStrictEqual(strokeColors,reduced?[]:['#302e28']);
+ for(const point of [[640,400],[-80,400]]){
+  m.screenPoint=()=>point;
+  strokeColors.length=arcs.length=0;
+  m.drawHint(context,1280,800,now);
+  assert.deepStrictEqual(strokeColors,['#302e28']);
+  assert.ok(arcs[0][0]>=192);
+  strokeColors.length=0;
+  m.drawHint(context,1280,800,now+400);
+  assert.deepStrictEqual(strokeColors,reduced?['#302e28']:['#302e28','#302e28']);
+ }
 }
 now+=1000;
+m.clearHint();
 m.reveal(target);
+assert.equal(m.byId.get(target.id).reveal,true);
 for(const reduced of [false,true]){
  ctx.matchMedia=()=>({matches:reduced});
  strokeColors.length=0;
@@ -106,4 +116,9 @@ assert.ok(!strokeColors.includes('#f2e8d0'));
 m.reveal(target,false);
 m.screenPoint=screenPoint;
 assert.equal(m.hint,null);
-console.log('PASS: answer remains stable, local pulses and delayed ink arrow begin only at reveal');
+ctx.matchMedia=()=>({matches:false});
+m.found(target,500,25);
+labels.length=0;
+m.drawCelebrations(context,1280,800,now+20);
+assert.ok(labels.some(([text,,,,,fill])=>text==='+25'&&fill===streakInk));
+console.log('PASS: optional broad ripple, exact reveal and delayed ink arrow, sage score accent');

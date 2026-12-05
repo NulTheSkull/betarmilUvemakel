@@ -5,6 +5,7 @@ const ATLAS_ARROW_DELAY=330;
 window.AtlasMap=class{
  constructor(onPick){
   this.el=document.querySelector('#map');this.canvas=document.querySelector('#atlasCanvas');this.ctx=this.canvas.getContext('2d',{alpha:false});this.onPick=onPick;
+  this.streakInk=getComputedStyle(this.el).getPropertyValue('--streak-ink').trim();
   this.z=1;this.x=0;this.y=0;this.items=[];this.byId=new Map();this.pointers=new Map();this.active=false;this.moved=false;this.spectator=false;this.same=false;this.frame=0;this.keyIndex=-1;this.settler=false;
   this.images={};this.tileCache=new Map();this.labelMetrics=new Map();this.hover=null;this.guide=false;this.motion=null;this.hint=null;this.celebrations=[];
   const img=new Image();img.onload=()=>this.render();img.src='assets/atlas-context.webp';this.images.context=img;
@@ -105,12 +106,29 @@ window.AtlasMap=class{
   const age=t-hint.start;
   const reduced=this.reducedMotion(),revealed=hint.item.reveal;
   const bottom=h-this.navigationHeight();
+  if(!revealed){
+   // Start the broad arcs inside the viewport, away from the answer marker.
+   const near=Math.hypot(Math.max(0,-x,x-w),Math.max(0,-y,y-bottom));
+   const far=Math.hypot(Math.max(Math.abs(x),Math.abs(x-w)),Math.max(Math.abs(y),Math.abs(y-bottom)));
+   const start=near+Math.min(w,bottom)*.24;
+   c.save();
+   if(reduced){
+    if(age<850)this.ring(c,x,y,start,.34,5);
+   }else{
+    for(let i=0;i<2;i++){
+     const progress=(age-i*120)/900;
+     if(progress>=0&&progress<1)this.ring(c,x,y,start+(far-start)*progress,.34*(1-progress),7-5*progress);
+    }
+   }
+   c.restore();
+   return age<(reduced?850:1020);
+  }
   const visible=x>=0&&x<=w&&y>=0&&y<=bottom;
   const ringStart=this.dot(hint.item.s)*.66+9;
   c.save();
-  if(reduced&&revealed&&visible&&age<850)this.ring(c,x,y,ringStart,.85,2);
+  if(reduced&&visible&&age<850)this.ring(c,x,y,ringStart,.85,2);
   if(!reduced){
-   for(let i=0;revealed&&i<3;i++){
+   for(let i=0;i<3;i++){
     const p=(age-i*130)/720;
     if(p>=0&&p<1)this.ring(c,x,y,ringStart+78*p,.92*(1-p),2.8-p*1.6);
    }
@@ -121,8 +139,8 @@ window.AtlasMap=class{
    }
   }
   c.restore();
-  if(revealed&&!visible&&age>=ATLAS_ARROW_DELAY)this.drawOffscreenArrow(c,x,y,w,bottom,age,reduced);
-  return reduced?revealed&&age<850:age<1310||revealed&&!visible;
+  if(!visible&&age>=ATLAS_ARROW_DELAY)this.drawOffscreenArrow(c,x,y,w,bottom,age,reduced);
+  return reduced?age<850:age<1310||!visible;
  }
  drawOffscreenArrow(c,x,y,w,h,age,reduced){
   const centerX=w/2,centerY=h/2,dx=x-centerX,dy=y-centerY;
@@ -163,7 +181,7 @@ window.AtlasMap=class{
     c.lineWidth=3;
     const tx=Math.max(27,Math.min(w-27,x)),ty=Math.max(14,y-15-34*p);
     c.strokeText('+'+effect.points,tx,ty);
-    c.fillStyle='#355e68';
+    c.fillStyle=this.streakInk;
     c.fillText('+'+effect.points,tx,ty);
    }
    c.restore();
@@ -275,10 +293,10 @@ window.AtlasMap=class{
   }
   this.hint=null;this.hover=null;this.keyIndex=-1;this.render();
  }
- wrong(s,target){
-  const now=performance.now(),item=this.byId.get(s.id),correct=this.byId.get(target?.id);
+ wrong(s,hintTarget){
+  const now=performance.now(),item=this.byId.get(s.id),hintItem=this.byId.get(hintTarget?.id);
   if(item)item.wrongUntil=now+480;
-  if(correct)this.hint={item:correct,start:now};
+  if(hintItem)this.hint={item:hintItem,start:now};
   this.render();
  }
  clearHint(){this.hint=null;this.render()}
