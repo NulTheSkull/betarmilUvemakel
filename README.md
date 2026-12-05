@@ -1,4 +1,10 @@
-# בתרמיל ובמקל — בטא 1.2
+# בתרמיל ובמקל — בטא 1.3
+
+## מפת האטלס בבטא 1.3
+
+- גוון חום־נייר עדין מסמן את הכיסוי הבנוי בכל תחום אריחי האטלס, לפי ESA WorldCover 2021 v200 (סיווג 50). הגוון משוקלל לפי חלקו הבנוי של כל פיקסל בארבע רמות הפירוט.
+- נכללים שטחים בנויים גם ביישובים קטנים וביניהם, בהתאם לסיווג הלווייני של 2021. אפשר להשוות את הרצף העירוני בגוש דן ובמפרץ חיפה ליישובים המופרדים בשדות סביב עפולה.
+- מחולל האריחים `tools/build_built_up_tiles.py` מקבל את קובץ ה־ZIP של האטלס המקורי ואת התיקייה שמכילה את ששת קובצי WorldCover v200 (`N27E033`, `N27E036`, `N30E033`, `N30E036`, `N33E033`, `N33E036`), בשמות `WorldCover-<tile>.tif`. נדרשים Python, Rasterio, NumPy ו־Pillow.
 
 ## בטא 1.2
 
@@ -42,6 +48,7 @@ window.ATLAS_AUDIO_FILES = {
 הצללת הגדה המערבית מבוססת על איחוד שני מצולעי admin_level4 של OSM (יחסים 1613659 ו-1803010) לכיסוי השטח הרציף, ולא על סיווג שטחי שליטה. זהו תחום משחק ולא קביעה משפטית או מדינית. עזה נכללת בהצללה במצב הרגיל. גבולות OSM אינם מקור רשמי לגבולות.
 
 ## מקורות ורישיונות
+- ESA WorldCover 2021 v200 — https://doi.org/10.5281/zenodo.7254221 — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). הסיווג הבנוי הומר לגוון שקוף ומוזג באריחי האטלס. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
 - © OpenStreetMap contributors — https://www.openstreetmap.org/copyright — Geofabrik, Israel and Palestine, 2026-11-30. נתוני OSM הנגזרים במאגר המקומות ברישיון ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . מפות הרסטר הן תוצר מרונדר של הנתונים.
 - Copernicus DEM GLO-30 — https://doi.org/10.5069/G9028PQB — נתוני גובה שסופקו על ידי המשתמש. Contains modified Copernicus DEM data. Copernicus DEM © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved. יש לוודא תנאי רישיון המקור לפני פרסום.
 - הלמ״ס, קובץ יישובים 2025.

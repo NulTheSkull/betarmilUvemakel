@@ -91,7 +91,8 @@ assert.equal(run('levelNameForRecord({mode:"מצב מדריך טיולים"})'),
 assert.ok(html.includes('מצב מורה לשל&quot;ח'));
 assert.ok(html.indexOf('id="spectator"')<html.indexOf('id="sameSize"'));
 assert.ok(html.includes('data-tip="האם אתם רוצים לראות כמה זמן אתם במסע? (הזמן עדיין נמדד, רק ברקע בלי שתראו)"'));
-assert.match(html,/יאללה!<\/button><p class="about-version">בטא 1\.2<\/p>/);
+assert.match(html,/יאללה!<\/button><p class="about-version">בטא 1\.3<\/p>/);
+assert.match(fs.readFileSync('README.md','utf8'),/^# .*בטא 1\.3\b/);
 for(const [buttonId,panelId] of [['detailToggle','detailWrap'],['historyToggle','historyWrap']]){
  const button=$(buttonId),panel=$(panelId);
  const classes=new Set();
@@ -104,7 +105,7 @@ for(const [buttonId,panelId] of [['detailToggle','detailWrap'],['historyToggle',
  }
 }
 console.log('PASS: repeated opening and closing of results and journey history');
-console.log('PASS: Beta 1.2 settings, About version and legacy history labels');
+console.log('PASS: settings, matching Beta 1.3 version in About and README, and legacy history labels');
 
 run('closeDialog("factDialog");closeDialog("resultsDialog");settings={...settings,settler:false,guide:false,difficulty:"easy",counts:{easy:10},relaxed:true};start()');
 const completedBeforeRetiring=run('Journal.snapshot().s.sessions');

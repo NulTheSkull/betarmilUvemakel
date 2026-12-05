@@ -111,7 +111,7 @@ dialog{background:var(--panel);background-blend-mode:normal}dialog::after{conten
 .help{cursor:help;display:inline-grid;place-items:center;vertical-align:middle;line-height:1}
 .map-tools button svg{width:23px;height:23px;fill:none;stroke:var(--ink);stroke-width:1;stroke-linecap:round}
 #gis{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.map-credit{position:fixed;bottom:3px;left:50%;transform:translateX(-50%);font:10px Arial,sans-serif;color:#514d40;background:#eee6cdbb;padding:1px 5px;z-index:12;white-space:nowrap}
+.map-credit{position:fixed;bottom:3px;left:50%;transform:translateX(-50%);font:10px Arial,sans-serif;color:#514d40;background:#eee6cdbb;padding:1px 5px;z-index:12;width:max-content;max-width:calc(100% - 20px);text-align:center}
 .map-credit a{color:inherit}
 .marker-label,.hud h1,dialog h2,dialog h3,.setting-row>span,#question,#cursorQuestion,.stats b,.action,.tool svg,.map-tools button svg{ text-shadow:0 0 .5px currentColor;filter:blur(var(--print-softness));}
 .marker::before{box-shadow:0 0 .7px .35px #29282099}
