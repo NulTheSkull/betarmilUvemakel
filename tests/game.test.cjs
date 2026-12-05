@@ -5,7 +5,8 @@ const $=id=>{if(!elements.has(id))elements.set(id,element(id));return elements.g
 $('detailToggle').setAttribute('aria-controls','detailWrap');
 $('historyToggle').setAttribute('aria-controls','historyWrap');
 $('cancelReset').dataset.close='resetDialog';
-const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:s==='[data-close]'?[$('cancelReset')]:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s){this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
+$('resultsBack').dataset.close='resultsDialog';
+const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:s==='[data-close]'?[$('cancelReset'),$('resultsBack')]:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s){this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
 for(const f of ['data/cbs2025.js','data/settlements.js','data/facts.js','data/overviews.js','data/learning.js','js/journal.js','js/game.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('pool(settings).length'),39);assert.equal(run('pool({...settings,settler:true}).length'),557);assert.equal(run('pool({...settings,difficulty:"hard"}).some(s=>s.id==="degania")'),true);assert.equal(run('pool({...settings,difficulty:"easy"}).some(s=>s.id==="degania")'),false);assert.equal(run('pool({...settings,guide:true}).some(s=>s.id==="historic-394787428")'),true);
@@ -18,10 +19,16 @@ $('start').onclick();
 assert.equal(run('game.done'),false);
 assert.equal($('startPanel').hidden,true);
 run('while(!game.done)pick(game.pool[game.index])');assert.equal(run('Store.data.records[1].score'),100);
-$('replay').onclick();
+run('globalThis.finishedJourney=game');
+$('resultsBack').onclick();
 assert.equal($('resultsDialog').open,false);
-assert.equal(run('game.done'),false);
+assert.equal(run('game===finishedJourney && game.done'),true);
+assert.equal(run('map.active'),false);
+assert.equal($('startPanel').hidden,false);
+$('start').onclick();
+assert.equal(run('game!==finishedJourney && !game.done && map.active'),true);
 assert.equal($('startPanel').hidden,true);
+console.log('PASS: returning from results waits for a separate click to start a journey');
 run('settings.relaxed=true;settings.settler=true;start();pick(game.pool[0])');assert.equal(run('game.clock'),null);assert.equal(run('game.locked'),true);assert.equal($('factDialog').open,true);run('while(!game.done){next();if(!game.done)pick(game.pool[game.index])}');assert.equal(run('Store.data.records[2].score'),null);assert.equal(run('Store.data.records[2].time'),null);
 console.log('PASS: pool selection, mode combinations, three-strike reveal, per-question reset, perfect score, relaxed facts, history');
 
@@ -52,6 +59,7 @@ run('showFact(SETTLEMENTS.find(s=>s.id==="historic-394787428"))');assert.equal($
 console.log('PASS: clock display preserves active session and timing, journal tabs, full data-derived learning coverage, fixed historic summary');
 
 const html=fs.readFileSync('index.html','utf8');
+assert.match(html,/<button[^>]*id="resultsBack"[^>]*data-close="resultsDialog"[^>]*>חזרה למפה<\/button>/);
 assert.deepStrictEqual(radios.map(input=>input.value),['easy','big','medium','hard']);
 assert.deepStrictEqual($('difficultyList').children.filter(row=>row.className==='setting-row').map(row=>row.children[0].textContent),["שלום כיתה א'",'יש אותי','חברים בכל חור','חנון גיאוגרפיה']);
 assert.equal(run('levelName({...settings,settler:false,guide:true})'),'מצב מורה לשל"ח');
