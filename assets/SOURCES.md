@@ -18,3 +18,4 @@ Raster atlas produced from the v0.6 Copernicus relief and supplied Geofabrik OSM
 
 ## v0.8
 Local 512px raster tiles derived from validated v0.6 Copernicus hillshade assets and the supplied Geofabrik OSM layers (2026-11-30). Boundary masks and site locations are OSM-derived. See README for limits and attribution.
+- Ashdod coastline refinement uses © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright), from an Overpass coastline extract with the OSM base timestamp 2026-06-01.

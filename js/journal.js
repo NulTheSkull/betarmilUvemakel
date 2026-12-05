@@ -48,13 +48,14 @@ window.Journal=(()=>{
   return normalized;
  }
  function load(){
-  const empty={seen:{},unlocked:{},sessions:0,scoreSum:0,scored:0,best:{},tenJourneys:0};
+  const empty={seen:{},unlocked:{},sessions:0,scoreSum:0,scored:0,best:{},bestStreak:0,tenJourneys:0};
   const saved=Store.get('journal',null);
   if(saved)return {...empty,...saved,xp:saved.xp??initialXp(saved.unlocked||{}),best:normalizeBest(saved.best||{})};
   const records=Store.get('records',[]);
   empty.sessions=records.length;
   for(const r of records){
    if(!Number.isFinite(r.score))continue;
+   empty.bestStreak=Math.max(empty.bestStreak,r.longestStreak||0);
    empty.scored++;
    empty.scoreSum+=r.score;
    const key=recordKey(r);
@@ -127,8 +128,12 @@ window.Journal=(()=>{
   s.sessions++;
   s.tenJourneys=mode!=='guide'&&record.count===10?Math.min(10,s.tenJourneys+1):0;
   if(s.tenJourneys===10)ids.push('ten-journeys');
-  let best=false;
+  let best=false,streakBest=false;
   if(Number.isFinite(record.score)){
+   if(longestStreak>s.bestStreak){
+    s.bestStreak=longestStreak;
+    streakBest=longestStreak>=2;
+   }
    s.scored++;
    s.scoreSum+=record.score;
    if(record.score===100)ids.push('perfect');
@@ -138,7 +143,7 @@ window.Journal=(()=>{
    if(improves(record,old)){best=!!old;s.best[key]={score:record.score,time:record.time}}
   }
   const xp=journeyXp(record,longestStreak);
-  return {...grant(s,ids,xp?.total),best,xp};
+  return {...grant(s,ids,xp?.total),best,streakBest,xp};
  }
  function snapshot(){const s=load(),all=places(),seen=all.filter(x=>s.seen[x.id]);return {s,progress:levelProgress(s.xp),settlements:seen.filter(x=>x.type!=='אתר היסטורי').length,sites:seen.filter(x=>x.type==='אתר היסטורי').length,regions:districts.map(d=>{const p=all.filter(x=>x.region==='israel'&&x.type!=='אתר היסטורי'&&x.district===d);return {name:d,found:p.filter(x=>s.seen[x.id]).length,total:p.length}})}}
  return {defs,modeId,answer,finish,snapshot,levelProgress,journeyXp};

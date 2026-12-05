@@ -1,10 +1,10 @@
 // Fast atlas renderer: pre-rendered local raster backgrounds + screen-space points.
-const ATLAS_ANSWERED_INK='#756D61';
+const ATLAS_ANSWERED_INK='#4c879b';
 window.AtlasMap=class{
  constructor(onPick){
   this.el=document.querySelector('#map');this.canvas=document.querySelector('#atlasCanvas');this.ctx=this.canvas.getContext('2d',{alpha:false});this.onPick=onPick;
   this.z=1;this.x=0;this.y=0;this.items=[];this.byId=new Map();this.pointers=new Map();this.active=false;this.moved=false;this.spectator=false;this.same=false;this.frame=0;this.keyIndex=-1;this.settler=false;
-  this.images={};this.tileCache=new Map();this.labelMetrics=new Map();this.hover=null;this.guide=false;this.motion=null;
+  this.images={};this.tileCache=new Map();this.labelMetrics=new Map();this.hover=null;this.guide=false;this.motion=null;this.hint=null;this.celebrations=[];
   const img=new Image();img.onload=()=>this.render();img.src='assets/atlas-context.webp';this.images.context=img;
   this.regionPaths={};if(typeof Path2D!=='undefined')for(const [key,path] of Object.entries(window.ATLAS_REGIONS||{}))this.regionPaths[key]=new Path2D(path);
   this.bind();this.fit(false);document.fonts?.load('14px Sigalit').then(()=>{this.labelMetrics.clear();this.render()}).catch(()=>{});
@@ -15,7 +15,7 @@ window.AtlasMap=class{
   const w=this.el.clientWidth,h=this.el.clientHeight;this.settler=settler;this.guide=guide;
   const b=settler?{n:32.62,s:31.15,w:34.08,e:35.68}:{n:33.40,s:29.42,w:34.15,e:35.86};
   const [l,t]=this.project({lon:b.w,lat:b.n}),[r,bot]=this.project({lon:b.e,lat:b.s});
-  const mt=w<640?155:100,mb=90;
+  const mt=w<=640?116:100,mb=90+this.navigationHeight();
   this.z=Math.max(.18,Math.min(Math.max(80,h-mt-mb)/(bot-t),Math.max(80,w-65)/(r-l)));
   this.minZ=Math.max(w/ATLAS.width,h/ATLAS.height,this.z*.75);this.z=Math.max(this.z,this.minZ);this.maxZ=Math.max(this.minZ,20);
   this.x=w/2-(l+r)/2*this.z;this.y=(h+mt-mb)/2-(t+bot)/2*this.z;this.clamp();const to={x:this.x,y:this.y,z:this.z};if(animate)this.moveView(from,to,420);else this.render();
@@ -44,20 +44,113 @@ window.AtlasMap=class{
    c.restore();
   }
   c.textBaseline='middle';c.textAlign='left';c.direction='rtl';c.font='14px Sigalit, David, Arial, sans-serif';
-  let animate=false;
+  let animate=this.drawHint(c,w,h,t);
   // Draw only visible points. No individual DOM positioning, filters or SVG paths per frame.
-  for(const it of this.items){const x=it.xy[0]*this.z+this.x,y=it.xy[1]*this.z+this.y;if(x<-20||x>w+20||y<-20||y>h+20)continue;let r=this.dot(it.s)/2;if(this.isHovered(it))r*=1.32;const wrong=it.wrongUntil>t;if(wrong||it.reveal){animate=true;if(it.reveal||wrong){c.beginPath();c.arc(x,y,r+3+2*Math.sin(t/100),0,Math.PI*2);c.fillStyle='#994b3b55';c.fill()}}
+  const reduced=this.reducedMotion();
+  for(const it of this.items){const x=it.xy[0]*this.z+this.x,y=it.xy[1]*this.z+this.y;if(x<-20||x>w+20||y<-20||y>h+20)continue;let r=this.dot(it.s)/2;if(this.isHovered(it))r*=1.32;const wrong=it.wrongUntil>t,alert=it.reveal||wrong;
+   if(!reduced&&it.celebrateAt!==undefined){
+    const jump=Math.max(0,1-(t-it.celebrateAt)/340);
+    r*=1+.55*Math.sin(Math.PI*Math.min(1,jump));
+   }
+   if(alert){animate=animate||wrong||!reduced;c.beginPath();c.arc(x,y,r+3+(reduced?0:2*Math.sin(t/100)),0,Math.PI*2);c.fillStyle='#994b3b55';c.fill()}
    const answered=it.s.found&&!this.spectator;
    c.beginPath();c.arc(x,y,r,0,Math.PI*2);
-   c.fillStyle=answered?ATLAS_ANSWERED_INK:wrong||it.reveal&&Math.sin(t/125)>.1?'#994b3b':'#292820';
+   c.fillStyle=answered?ATLAS_ANSWERED_INK:wrong||it.reveal&&(reduced||Math.sin(t/125)>.1)?'#994b3b':'#292820';
    c.fill();
    if(!answered){c.strokeStyle='#f0e6cc';c.lineWidth=.6;c.stroke()}
    if(this.active&&this.items[this.keyIndex]===it){c.beginPath();c.arc(x,y,r+5,0,Math.PI*2);c.strokeStyle='#994b3b';c.lineWidth=1.3;c.stroke()}
   }
   if(this.drawLabels(c,w,h,t))animate=true;
+  if(this.drawCelebrations(c,w,h,t))animate=true;
   const pxKm=this.z*ATLAS.yscale/111.2,target=75/pxKm,choices=[.5,1,2,5,10,20,50,100,200,500],km=choices.reduce((best,n)=>Math.abs(n-target)<Math.abs(best-target)?n:best,choices[0]);
   if(this.scalePx!==Math.round(km*pxKm)||this.scaleKm!==km){this.scalePx=Math.round(km*pxKm);this.scaleKm=km;document.querySelector('#scale span').style.width=this.scalePx+'px';document.querySelector('#scale b').textContent=km+' ק״מ'}
   if(animate||this.motion)this.render();
+ }
+ reducedMotion(){return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
+ screenPoint(item){return [item.xy[0]*this.z+this.x,item.xy[1]*this.z+this.y]}
+ navigationHeight(){
+  const nav=document.querySelector('.hud-right');
+  const bounds=nav?.getBoundingClientRect?.();
+  return bounds?.bottom>=this.el.clientHeight-1?bounds.height:0;
+ }
+ ring(c,x,y,radius,alpha,width){
+  c.globalAlpha=alpha;
+  c.strokeStyle=ATLAS_ANSWERED_INK;
+  c.lineWidth=width;
+  c.beginPath();
+  c.arc(x,y,radius,0,Math.PI*2);
+  c.stroke();
+ }
+ drawHint(c,w,h,t){
+  const hint=this.hint;
+  if(!hint)return false;
+  const [x,y]=this.screenPoint(hint.item);
+  const age=t-hint.start;
+  const reduced=this.reducedMotion();
+  const bottom=h-this.navigationHeight();
+  const visible=x>=0&&x<=w&&y>=0&&y<=bottom;
+  c.save();
+  if(reduced&&visible&&age<850)this.ring(c,x,y,this.dot(hint.item.s)/2+7,.85,2);
+  if(!reduced){
+   for(let i=0;i<3;i++){
+    const p=(age-i*130)/720;
+    if(p>=0&&p<1)this.ring(c,x,y,8+78*p,.92*(1-p),2.8-p*1.6);
+   }
+   const echo=(age-160)/1150;
+   if(echo>=0&&echo<1){
+    const reach=Math.max(Math.hypot(w,h),this.z*ATLAS.yscale*4.1);
+    this.ring(c,x,y,25+reach*echo,Math.sin(Math.PI*echo)*.34,10*(1-echo)+1);
+   }
+  }
+  c.restore();
+  if(!visible&&age>=330)this.drawOffscreenArrow(c,x,y,w,bottom,age,reduced);
+  return age<(reduced?850:1310)||(!visible&&!reduced);
+ }
+ drawOffscreenArrow(c,x,y,w,h,age,reduced){
+  const centerX=w/2,centerY=h/2,dx=x-centerX,dy=y-centerY;
+  const t=Math.min((centerX-28)/Math.abs(dx),(centerY-34)/Math.abs(dy));
+  const angle=Math.atan2(dy,dx);
+  c.save();
+  c.translate(centerX+dx*t,centerY+dy*t);
+  c.rotate(angle);
+  c.globalAlpha=reduced?1:.77+.19*Math.sin((age-330)/180);
+  c.lineCap='round';
+  c.lineJoin='round';
+  c.beginPath();
+  c.moveTo(-14,0);c.lineTo(9,0);
+  c.moveTo(1,-7);c.lineTo(9,0);c.lineTo(1,7);
+  c.strokeStyle='#f2e8d0';
+  c.lineWidth=5;
+  c.stroke();
+  c.strokeStyle='#302e28';
+  c.lineWidth=2.1;
+  c.stroke();
+  c.restore();
+ }
+ drawCelebrations(c,w,h,t){
+  this.celebrations=this.celebrations.filter(effect=>t<effect.start+860);
+  if(!this.celebrations.length)return false;
+  const bottom=h-this.navigationHeight();
+  for(const effect of this.celebrations){
+   const [x,y]=this.screenPoint(effect.item),p=Math.max(0,(t-effect.start)/860);
+   if(x<-45||x>w+45||y<-45||y>bottom+45)continue;
+   c.save();
+   this.ring(c,x,y,this.dot(effect.item.s)/2+4+p*23,(1-p)*.76,1.8);
+   if(effect.points!==null){
+    c.globalAlpha=Math.min(1,(1-p)*2.2);
+    c.font='bold 17px Sigalit, David, Arial, sans-serif';
+    c.textAlign='center';
+    c.direction='ltr';
+    c.strokeStyle='#eee6cd';
+    c.lineWidth=3;
+    const tx=Math.max(27,Math.min(w-27,x)),ty=Math.max(14,y-15-34*p);
+    c.strokeText('+'+effect.points,tx,ty);
+    c.fillStyle='#355e68';
+    c.fillText('+'+effect.points,tx,ty);
+   }
+   c.restore();
+  }
+  return true;
  }
  // Draw only visible 512px tiles. Keep lower-resolution imagery behind newly loading tiles.
  drawTiles(c,w,h,dpr){
@@ -70,7 +163,7 @@ window.AtlasMap=class{
    const y0=Math.max(0,Math.floor((-this.y/this.z-m.y)/th)),y1=Math.min(l.rows-1,Math.floor(((h-this.y)/this.z-m.y)/th));
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const key=l.meters+'/'+x+'_'+y;let entry=this.tileCache.get(key);
-    if(!entry&&request){const img=new Image();entry={img,used:performance.now()};this.tileCache.set(key,entry);img.onload=()=>this.render();img.src='assets/tiles/'+key+'.webp?v=beta-1.3-israel'}
+    if(!entry&&request){const img=new Image();entry={img,used:performance.now()};this.tileCache.set(key,entry);img.onload=()=>this.render();img.src='assets/tiles/'+key+'.webp?v=beta-1.4-coast'}
     if(!entry)continue;entry.used=performance.now();const img=entry.img;if(!img.complete||!img.naturalWidth)continue;
     const ww=Math.min(m.tileSize,l.nx-x*m.tileSize)*l.stepX*this.z,hh=Math.min(m.tileSize,l.ny-y*m.tileSize)*l.stepY*this.z;
     c.drawImage(img,(m.x+x*tw)*this.z+this.x,(m.y+y*th)*this.z+this.y,ww+.25,hh+.25);
@@ -94,7 +187,9 @@ window.AtlasMap=class{
   }
   // Leave the HUD and bottom map instruments clear.
   reserve({x:0,y:0,w:180,h:80});reserve({x:w-150,y:0,w:150,h:80});reserve({x:w/2-150,y:0,w:300,h:75});
-  reserve({x:0,y:h-125,w:58,h:125});reserve({x:w-100,y:h-115,w:100,h:115});
+  const inset=this.navigationHeight();
+  if(inset)reserve({x:0,y:h-inset-11,w,h:inset+11});
+  reserve({x:0,y:h-125-inset,w:58,h:125});reserve({x:w-100,y:h-115-inset,w:100,h:115});
   visible.sort((a,b)=>this.isHovered(b.it)-this.isHovered(a.it)||(b.it.writeUntil>t)-(a.it.writeUntil>t)||b.rank-a.rank||a.it.s.id.localeCompare(b.it.s.id));
   for(const {it,x,y,rank} of visible){
    const highlighted=this.isHovered(it);const text=it.s.name,size=(this.spectator?(rank>=100000?16:rank>=20000?14:12):14)+(highlighted?4:0);
@@ -118,15 +213,40 @@ window.AtlasMap=class{
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||Math.abs(from.z-to.z)<1e-7&&Math.abs(from.x-to.x)<.1&&Math.abs(from.y-to.y)<.1){Object.assign(this,to);this.motion=null;this.render();return}
   Object.assign(this,from);this.motion={from,to,start:performance.now(),duration};this.render()
  }
+ finishMotion(){
+  if(!this.motion)return;
+  Object.assign(this,this.motion.to);
+  this.motion=null;
+  this.render();
+ }
  zoom(f,cx=this.el.clientWidth/2,cy=this.el.clientHeight/2,animate=f<1){
   const from={x:this.x,y:this.y,z:this.z},base=this.motion?.to||from,n=Math.max(this.minZ,Math.min(this.maxZ,base.z*f)),r=n/base.z;
   this.motion=null;this.x=cx-(cx-base.x)*r;this.y=cy-(cy-base.y)*r;this.z=n;this.clamp();const to={x:this.x,y:this.y,z:this.z};
   if(animate)this.moveView(from,to);else this.render()
  }
- points(pool,same,spectator=false){this.same=same;this.spectator=spectator;this.hover=null;this.keyIndex=-1;this.items=pool.map(s=>({s,xy:this.project(s),wrongUntil:0,reveal:false})).sort((a,b)=>(b.s.population||0)-(a.s.population||0));this.byId=new Map(this.items.map(it=>[it.s.id,it]));this.render()}
+ points(pool,same,spectator=false){this.same=same;this.spectator=spectator;this.hover=null;this.keyIndex=-1;this.hint=null;this.celebrations=[];this.items=pool.map(s=>({s,xy:this.project(s),wrongUntil:0,reveal:false})).sort((a,b)=>(b.s.population||0)-(a.s.population||0));this.byId=new Map(this.items.map(it=>[it.s.id,it]));this.render()}
  updateSizes(same){this.same=same;this.render()}
- found(s,duration=0){const it=this.byId.get(s.id);if(it){it.reveal=false;it.wrongUntil=0;it.writeStart=performance.now();it.writeUntil=it.writeStart+duration;}this.hover=null;this.keyIndex=-1;this.render()}
- wrong(s){const it=this.byId.get(s.id);if(it)it.wrongUntil=performance.now()+480;this.render()}
+ found(s,duration=0,points=null){
+  const item=this.byId.get(s.id);
+  if(item){
+   item.reveal=false;
+   item.wrongUntil=0;
+   item.writeStart=performance.now();
+   item.writeUntil=item.writeStart+(this.reducedMotion()?0:duration);
+   if(!this.reducedMotion()&&duration>0){
+    item.celebrateAt=item.writeStart;
+    this.celebrations.push({item,start:item.writeStart,points});
+   }
+  }
+  this.hint=null;this.hover=null;this.keyIndex=-1;this.render();
+ }
+ wrong(s,target){
+  const now=performance.now(),item=this.byId.get(s.id),correct=this.byId.get(target?.id);
+  if(item)item.wrongUntil=now+480;
+  if(correct)this.hint={item:correct,start:now};
+  this.render();
+ }
+ clearHint(){this.hint=null;this.render()}
  reveal(s,visible=true){const it=this.byId.get(s.id);if(it)it.reveal=visible;this.render()}
  nearest(x,y,target=null,touch=false,includeFound=false){
   let direct=null,near=null,targetNear=null;
