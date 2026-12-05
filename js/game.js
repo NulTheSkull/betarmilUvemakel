@@ -130,6 +130,22 @@ $('settings').onclick=()=>{pause();syncSettings();$('settingsNotice').hidden=!ga
 $('settler').onchange=()=>specialChange('settler','guide');$('guide').onchange=()=>specialChange('guide','settler');$('spectator').onchange=renderCount;$('showClock').onchange=()=>{settings.showClock=$('showClock').checked;persist();updateClockVisibility()};
 $('apply').onclick=()=>{const nextSettings={...draftSettings(),counts:{...draftCounts},relaxed:$('relaxed').checked,sameSize:$('sameSize').checked,showClock:$('showClock').checked};const reset=['difficulty','settler','guide','spectator','relaxed'].some(k=>settings[k]!==nextSettings[k])||countChoice(settings)!==countChoice(nextSettings);settings=nextSettings;persist();closeDialog('settingsDialog',()=>{if(reset||!game||game.done){preview(reset);if(reset)play('zoomOut')}else{map.updateSizes(settings.sameSize);updateClockVisibility()}})};
 $('start').onclick=start;$('replay').onclick=()=>closeDialog('resultsDialog',start);$('continue').onclick=()=>closeDialog('factDialog',next);$('factDialog').addEventListener('cancel',e=>e.preventDefault());$('sound').onclick=()=>{settings.sound=!settings.sound;persist();syncSound()};$('music').onclick=()=>{settings.music=!settings.music;persist();syncSound()};$('history').onclick=showHistory;
+
+$('discardJournal').onclick=()=>{
+ $('resetError').hidden=true;
+ showDialog('resetDialog');
+};
+$('confirmReset').onclick=()=>{
+ const dialog=$('resetDialog');
+ if(!dialog.open||dialog.closing)return;
+ if(!Store.reset()){
+  $('resetError').hidden=false;
+  return;
+ }
+ $('confirmReset').disabled=true;
+ game=null;
+ window.location.reload();
+};
 for(const id of ['detailToggle','historyToggle']){
  const button=$(id);
  button.onclick=()=>setDetails(button,button.getAttribute('aria-expanded')!=='true');

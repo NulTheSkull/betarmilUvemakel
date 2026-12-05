@@ -4,7 +4,8 @@ function element(id=''){return {id,children:[],hidden:false,checked:false,disabl
 const $=id=>{if(!elements.has(id))elements.set(id,element(id));return elements.get(id)};
 $('detailToggle').setAttribute('aria-controls','detailWrap');
 $('historyToggle').setAttribute('aria-controls','historyWrap');
-const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s){this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
+$('cancelReset').dataset.close='resetDialog';
+const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:s==='[data-close]'?[$('cancelReset')]:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s){this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
 for(const f of ['data/cbs2025.js','data/settlements.js','data/facts.js','data/overviews.js','data/learning.js','js/journal.js','js/game.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('pool(settings).length'),39);assert.equal(run('pool({...settings,settler:true}).length'),557);assert.equal(run('pool({...settings,difficulty:"hard"}).some(s=>s.id==="degania")'),true);assert.equal(run('pool({...settings,difficulty:"easy"}).some(s=>s.id==="degania")'),false);assert.equal(run('pool({...settings,guide:true}).some(s=>s.id==="historic-394787428")'),true);
@@ -73,3 +74,44 @@ for(const [buttonId,panelId] of [['detailToggle','detailWrap'],['historyToggle',
 }
 console.log('PASS: repeated opening and closing of results and journey history');
 console.log('PASS: Beta 1.2 settings, About version and legacy history labels');
+
+const dataPanel=html.match(/<section id="journalDataPanel"[\s\S]*?<\/section>/)[0];
+const stampsPanel=html.match(/<section id="journalStampsPanel"[\s\S]*?<\/section>/)[0];
+assert.match(dataPanel,/<button id="discardJournal"[^>]*>זריקת הפנקס<\/button>/);
+assert.ok(!stampsPanel.includes('discardJournal'));
+
+const stored=new Map([
+ ['betarmil.v2.settings','{"sound":false}'],
+ ['betarmil.v2.records','[{}]'],
+ ['betarmil.v2.journal','{"sessions":1}'],
+ ['betarmil.v2.welcomeSeen','true'],
+ ['betarmil.v2.lastVerifiedFacts','{}'],
+ ['betarmil.v1.records','[{}]'],
+ ['another-game.settings','{}']
+]);
+const localStorage={
+ get length(){return stored.size},
+ key(index){return [...stored.keys()][index]??null},
+ getItem(key){return stored.get(key)??null},
+ removeItem(key){stored.delete(key)}
+};
+const storageWindow={};
+vm.runInNewContext(fs.readFileSync('js/storage.js','utf8'),{window:storageWindow,localStorage});
+ctx.Store=storageWindow.Store;
+let reloads=0;
+ctx.location={reload(){reloads++}};
+
+$('discardJournal').onclick();
+assert.equal($('resetDialog').open,true);
+$('cancelReset').onclick();
+assert.equal($('resetDialog').open,false);
+assert.equal(stored.size,7);
+assert.equal(reloads,0);
+
+$('discardJournal').onclick();
+$('confirmReset').onclick();
+assert.deepStrictEqual([...stored.keys()],['another-game.settings']);
+assert.equal(run('game'),null);
+assert.equal(run('Store.get("welcomeSeen",false)'),false);
+assert.equal(reloads,1);
+console.log('PASS: journal reset requires confirmation, clears game storage, and reloads');
