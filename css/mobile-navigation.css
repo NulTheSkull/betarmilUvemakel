@@ -35,6 +35,8 @@
  }
  .hud-summary .stats {
   grid-area: auto;
+  justify-self: center;
+  justify-content: center;
   flex-direction: row;
   align-items: center;
   gap: 10px;
