@@ -106,7 +106,7 @@ window.AtlasMap=class{
   return animate;
  }
  isHovered(it){return this.hover===it&&(this.spectator||(this.active&&!it.s.found))}
- pointOpacity(it){return it.s.found&&!this.spectator ? .95 : 1}
+ pointOpacity(it){return it.s.found&&!this.spectator ? .75 : 1}
  dot(s){return this.same?11:7+16.1*Math.pow(Math.max(0,Math.min(1,Math.log10(Math.max(100,s.population||100)/100)/4)),2.2)}
  moveView(from,to,duration=180){
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||Math.abs(from.z-to.z)<1e-7&&Math.abs(from.x-to.x)<.1&&Math.abs(from.y-to.y)<.1){Object.assign(this,to);this.motion=null;this.render();return}
