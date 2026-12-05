@@ -57,11 +57,16 @@ function showNextToast(){
  el.hidden=false;
  moveToast();
  if(el.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  el.animate([
+  const mobile=matchMedia('(max-width: 640px)').matches;
+  const frames=mobile?[
+   {opacity:0,transform:'translateY(calc(-100% - 8px))'},
+   {opacity:1,transform:'none'}
+  ]:[
    {opacity:0,transform:'translate(calc(100% + 48px), -14px) perspective(620px) rotate(-7deg) rotateY(-48deg) scaleY(.6)'},
    {opacity:1,transform:'translate(-3px, 2px) perspective(620px) rotate(1deg) rotateY(4deg) scaleY(1.02)',offset:.8},
    {opacity:1,transform:'none'}
-  ],{duration:480,easing:'cubic-bezier(.2,.8,.3,1)'});
+  ];
+  el.animate(frames,{duration:mobile?340:480,easing:'cubic-bezier(.2,.8,.3,1)'});
  }
  play('achievement');
  setTimeout(()=>{

@@ -11,12 +11,13 @@ dialog{color:var(--ink);background:var(--panel) url('../assets/grain.png') repea
  :root{
   --hud-gap:12px;
   --mobile-title-row:65px;
+  --mobile-hud-side:clamp(76px,22vw,92px);
   --mobile-tool-size:34px;
   --mobile-tool-gap:4px;
  }
  .hud{
   display:grid;
-  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-columns:var(--mobile-hud-side) minmax(0,1fr) var(--mobile-hud-side);
   grid-template-rows:var(--mobile-title-row) auto;
   align-items:start;
   column-gap:8px;
@@ -24,12 +25,12 @@ dialog{color:var(--ink);background:var(--panel) url('../assets/grain.png') repea
   padding-inline:var(--hud-gap);
  }
  .hud h1{grid-area:1 / 1 / 2 / -1;position:static;justify-self:center;transform:none;margin-top:9px}
- .hud-right{grid-area:2 / 1;position:static;flex-direction:column;gap:var(--mobile-tool-gap)}
+ .hud-right{grid-area:2 / 1;justify-self:start;position:static;flex-direction:column;gap:var(--mobile-tool-gap)}
  .tool{width:var(--mobile-tool-size);height:var(--mobile-tool-size);padding:6px}
- .stats{grid-area:2 / 3;position:static;flex-direction:column;min-height:39px}
- .stats div{min-width:58px;padding:0 6px}
+ .stats{grid-area:2 / 3;justify-self:end;position:static;flex-direction:column;min-height:39px;max-width:100%}
+ .stats div{min-width:58px;padding:0 4px}
  .stats div+div{border-right:0;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
- .stats b{font-size:19px}
+ .stats b{font-size:clamp(16px,5vw,19px)}
  .stats span{font-size:12px}
  #question{
   grid-area:2 / 2;
@@ -153,7 +154,18 @@ dialog{background:var(--panel) url('../assets/paper.webp') center/cover no-repea
  overflow:visible;
  z-index:3000;background:var(--panel) url('../assets/paper.webp') center/cover;border:1px solid var(--line);padding:12px;display:flex;gap:14px;align-items:center;box-shadow:3px 4px 0 #514b3d24;pointer-events:none;color:var(--ink);direction:rtl}.achievement-toast .achievement-icon{flex-shrink:0;width:53px;height:53px;font-size:26px}.achievement-toast strong{display:block;font-size:20px;font-weight:normal}.achievement-toast small{display:block;font-size:14px;color:var(--muted)}
 @media(max-width:640px){
- .achievement-toast{top:calc(var(--mobile-title-row) + 3 * var(--mobile-tool-size) + 2 * var(--mobile-tool-gap) + 12px)}
+ .achievement-toast{
+  inset:4px 0 auto;
+  margin-inline:auto;
+  width:min(260px,calc(100vw - 2 * var(--hud-gap)));
+  min-height:60px;
+  padding:6px 10px;
+  gap:9px;
+  transform-origin:top center;
+ }
+ .achievement-toast .achievement-icon{width:34px;height:34px;font-size:19px}
+ .achievement-toast strong{font-size:16px;line-height:1.15}
+ .achievement-toast small{font-size:12px;line-height:1.2}
 }
 /* Leave the current place name visible when the toast reaches the center. */
 @media(640px < width <= 960px){
