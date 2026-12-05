@@ -36,3 +36,15 @@ assert.equal(run('SETTLEMENTS.filter(s=>s.type!=="אתר היסטורי").every(
 assert.equal(run('SETTLEMENTS.filter(s=>s.type==="אתר היסטורי").every(s=>ATLAS_LEARNING.sites[s.id])'),true);
 run('showFact(SETTLEMENTS.find(s=>s.id==="historic-394787428"))');assert.equal($('factHeading').textContent,'על המקום');
 console.log('PASS: clock display preserves active session and timing, journal tabs, full data-derived learning coverage, fixed historic summary');
+
+const html=fs.readFileSync('index.html','utf8');
+assert.deepStrictEqual(radios.map(input=>input.value),['easy','big','medium','hard']);
+assert.deepStrictEqual($('difficultyList').children.filter(row=>row.className==='setting-row').map(row=>row.children[0].textContent),["שלום כיתה א'",'יש אותי','חברים בכל חור','חנון גיאוגרפיה']);
+assert.equal(run('levelName({...settings,settler:false,guide:true})'),'מצב מורה לשל"ח');
+assert.equal(run('levelNameForRecord({mode:"מכיר את הארץ בגדול"})'),'יש אותי');
+assert.equal(run('levelNameForRecord({mode:"מצב מדריך טיולים"})'),'מצב מורה לשל"ח');
+assert.ok(html.includes('מצב מורה לשל&quot;ח'));
+assert.ok(html.indexOf('id="spectator"')<html.indexOf('id="sameSize"'));
+assert.ok(html.includes('data-tip="האם אתם רוצים לראות כמה זמן אתם במסע? (הזמן עדיין נמדד, רק ברקע בלי שתראו)"'));
+assert.match(html,/יאללה!<\/button><p class="about-version">בטא 1\.2<\/p>/);
+console.log('PASS: Beta 1.2 settings, About version and legacy history labels');

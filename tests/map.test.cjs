@@ -1,7 +1,7 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
-const texts=[],images=[],fills=[],elements={};
-const context={setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(){},fill(...a){if(a.length)fills.push(a)},stroke(){},strokeText(){},fillText(s){texts.push(s)},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){}};
-function el(k){return elements[k]??=( {clientWidth:1280,clientHeight:800,width:0,height:0,style:{},classList:{add(){},remove(){}},addEventListener(){},setAttribute(){},getContext(){return context}})}
+const texts=[],labels=[],arcs=[],images=[],fills=[],elements={},listeners={};
+const context={setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(x,y,r){arcs.push([r,this.globalAlpha])},fill(...a){if(a.length)fills.push(a)},stroke(){},strokeText(){},fillText(s,x,y){texts.push(s);labels.push([s,x,y,this.font,this.globalAlpha])},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){}};
+function el(k){return elements[k]??=( {clientWidth:1280,clientHeight:800,width:0,height:0,style:{},classList:{add(){},remove(){}},addEventListener(name,listener){listeners[name]=listener},setAttribute(){},getContext(){return context}})}
 const ctx={console,Math,Map,Path2D:class{constructor(path){this.path=path}},performance:{now:()=>1000},Image:class{constructor(){this.complete=true;this.naturalWidth=100}},document:{querySelector:el},window:null,requestAnimationFrame:()=>1};ctx.window=ctx;ctx.devicePixelRatio=1;ctx.addEventListener=()=>{};vm.createContext(ctx);
 for(const f of ['data/map-regions.js','data/raster-map.js','data/regions.js','js/map.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const m=new ctx.AtlasMap(()=>{});const place={id:'x',name:'ירושלים',lat:31.768,lon:35.21,population:1000000,found:false};m.points([place],false,true);m.draw(1000);assert.ok(images.length>=2);assert.ok(texts.includes('ירושלים'));
@@ -18,3 +18,36 @@ console.log('PASS: guide unshaded, normal/settler masks, collision-aware labels,
 m.fit(false,false);m.points([place],false,true);m.hover=m.items[0];texts.length=0;m.draw(1000);assert.equal(texts.filter(x=>x==='ירושלים').length,1);
 m.zoom(2);const before=m.z;m.zoom(.5);assert.ok(m.motion);m.draw(1090);assert.ok(m.z<before);m.draw(1200);assert.equal(m.motion,null);
 console.log('PASS: single highlighted hover label and animated zoom-out');
+
+m.fit(false,false);
+m.active=true;
+m.points([place],false,false);
+const pointer={pointerId:1,clientX:m.items[0].xy[0]*m.z+m.x,clientY:m.items[0].xy[1]*m.z+m.y};
+function capture(){
+ arcs.length=0;labels.length=0;m.draw(1000);
+ return {dot:arcs.at(-1),labels:[...labels]};
+}
+const foundBefore=capture();
+listeners.pointermove(pointer);
+assert.equal(m.hover,null);
+assert.deepStrictEqual(capture(),foundBefore);
+assert.equal(foundBefore.dot[1],.95);
+assert.equal(foundBefore.labels.length,1);
+assert.equal(foundBefore.labels[0][4],.95);
+place.found=false;
+const unfoundBefore=capture();
+listeners.pointermove(pointer);
+const unfoundAfter=capture();
+assert.ok(unfoundAfter.dot[0]>unfoundBefore.dot[0]);
+assert.equal(unfoundAfter.dot[1],1);
+assert.equal(unfoundAfter.labels.length,0);
+place.found=true;
+m.points([place],false,true);
+const spectatorBefore=capture();
+listeners.pointermove(pointer);
+const spectatorAfter=capture();
+assert.ok(spectatorAfter.dot[0]>spectatorBefore.dot[0]);
+assert.equal(spectatorAfter.labels.length,1);
+assert.match(spectatorAfter.labels[0][3],/^bold /);
+assert.equal(spectatorAfter.labels[0][4],1);
+console.log('PASS: found markers and labels stay static on hover, with normal unfound and spectator hover');
