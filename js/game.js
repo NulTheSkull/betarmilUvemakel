@@ -10,7 +10,7 @@ if(!LEVELS.some(x=>x[0]===settings.difficulty))settings.difficulty='easy';
 let game=null,feedbackTimer,questionPointer=false,draftCounts={};
 const map=new AtlasMap(pick);
 map.getTarget=()=>game&&!game.done&&!game.locked?game.pool[game.index]:null;
-map.onInspect=showOverview;map.onReset=()=>play("zoomOut");
+map.onInspect=place=>{play('click');showOverview(place)};map.onReset=()=>play("zoomOut");
 function levelName(s=settings){return s.settler?'מצב מתנחל':s.guide?'מצב מורה לשל"ח':LEVELS.find(x=>x[0]===s.difficulty)?.[1]||LEVELS[0][1]}
 function levelNameForRecord(record){const id=Journal.modeId(record.modeId||record.mode);return id==='guide'||id==='settler'||LEVELS.some(x=>x[0]===id)?levelName({difficulty:id,guide:id==='guide',settler:id==='settler'}):record.mode}
 function pool(s){const level=LEVELS.find(x=>x[0]===s.difficulty)||LEVELS[0];return SETTLEMENTS.filter(p=>{if(s.settler)return p.region==='territories'&&p.type!=='אתר היסטורי';if(s.guide)return p.type==='אתר היסטורי';if(p.region!=='israel'||p.type==='אתר היסטורי')return false;if(p.type==='קיבוץ')return level[0]==='hard'&&p.iconic;return p.population>level[2]}).map(p=>({...p,found:false}))}
@@ -41,6 +41,14 @@ function moveToast(){
 document.addEventListener('close',moveToast,true);
 let toastQueue=[],toastBusy=false;
 function notifyAchievement(a){if(!a)return;toastQueue.push(a);if(!toastBusy)showNextToast()}
+function notifyJournal(outcome){
+ if(!outcome)return;
+ for(const achievement of outcome.achievements)notifyAchievement(achievement);
+ if(outcome.levelUp){
+  const {from,to}=outcome.levelUp;
+  notifyAchievement({name:`עליתם לרמה ${to}!`,desc:to-from>1?`קפצתם ${to-from} רמות`:'התקדמתם רמה אחת',icon:'↑'});
+ }
+}
 function showNextToast(){
  const a=toastQueue.shift(),el=$('achievementToast');
  if(!a){toastBusy=false;return}
@@ -90,13 +98,13 @@ function showNextToast(){
 function showFeedback(text){clearTimeout(feedbackTimer);$('feedback').textContent=text;$('feedback').hidden=false;feedbackTimer=setTimeout(()=>$('feedback').hidden=true,1700)}
 function updateClockVisibility(){$('timeStat').hidden=!settings.showClock||settings.relaxed||settings.spectator}
 function preview(animate=false){game=null;map.active=false;const p=settings.spectator?pool(settings):samplePool(settings);map.fit(settings.settler,settings.guide,animate);map.points(p,settings.sameSize,settings.spectator);$('stats').hidden=settings.spectator;$('progress').textContent=`0/${p.length}`;$('timer').textContent='00:00';updateClockVisibility();$('startMode').textContent=levelName()+(settings.relaxed?' · למידה רגועה':'');$('startPanel').hidden=settings.spectator;$('retireJourney').hidden=true;$('question').hidden=true;$('cursorQuestion').hidden=true;$('feedback').hidden=true}
-function start(){if(settings.spectator)return;$('stats').hidden=false;const p=samplePool(settings);if(!p.length){showFeedback('אין מיקומים בדרגה הזאת.');return}game={pool:p,index:0,wrong:[],mistakes:0,first:0,streak:0,buckets:[0,0,0,0],points:0,hard:[],revealed:0,elapsed:0,clock:settings.relaxed?null:performance.now(),locked:false,done:false,mode:{...settings}};map.fit(settings.settler,settings.guide);map.points(p,settings.sameSize);map.active=true;$('startPanel').hidden=true;$('retireJourney').hidden=!game.mode.relaxed;updateClockVisibility();$('timer').textContent='00:00';next()}
+function start(){if(settings.spectator)return;$('stats').hidden=false;const p=samplePool(settings);if(!p.length){showFeedback('אין מיקומים בדרגה הזאת.');return}game={pool:p,index:0,wrong:[],mistakes:0,first:0,streak:0,longestStreak:0,discoveries:new Set(),buckets:[0,0,0,0],points:0,hard:[],revealed:0,elapsed:0,clock:settings.relaxed?null:performance.now(),locked:false,done:false,mode:{...settings}};map.fit(settings.settler,settings.guide);map.points(p,settings.sameSize);map.active=true;$('startPanel').hidden=true;$('retireJourney').hidden=!game.mode.relaxed;updateClockVisibility();$('timer').textContent='00:00';next()}
 function elapsed(){return game&&game.clock!==null?game.elapsed+performance.now()-game.clock:game?.elapsed||0}
 function pause(){if(game&&game.clock!==null){game.elapsed=elapsed();game.clock=null}}
 function resume(){if(game&&!game.done&&!game.locked&&!game.mode.relaxed&&game.clock===null)game.clock=performance.now()}
 function next(){if(!game||game.done)return;if(game.index===game.pool.length){finish();return}game.wrong=[];game.locked=false;map.active=true;const s=game.pool[game.index];$('question').textContent=s.name;$('question').hidden=false;$('cursorQuestion').textContent=s.name;$('progress').textContent=`${game.index}/${game.pool.length}`;if(questionPointer&&!matchMedia('(pointer:coarse)').matches)$('cursorQuestion').hidden=false}
 function km(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad;const q=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,q)))}
-function pick(s){if(!game||game.done||game.locked||s.found)return;const target=game.pool[game.index];if(game.wrong.length>=3&&s.id!==target.id)return;if(s.id!==target.id){game.mistakes++;game.streak=0;game.wrong.push(km(s,target));map.wrong(s);if(game.wrong.length===3){game.revealed++;map.reveal(target);showFeedback('הנקודה הנכונה מהבהבת. לחצו עליה כדי להמשיך.')}else showFeedback('לא כאן. נסו שוב.');return}const n=game.wrong.length;game.buckets[Math.min(3,n)]++;if(n===0){game.first++;game.streak++}else game.hard.push({name:target.name,attempts:n,km:Math.round(Math.max(...game.wrong))});const factor=[1,.65,.3,0][Math.min(n,3)],distanceFactor=n?1-.65*(1-Math.exp(-Math.max(...game.wrong)/35)):1;game.points+=100*factor*distanceFactor;s.found=true;const duration=AtlasAudio.write?.(s.name,settings.sound)||0;map.found(s,duration);for(const a of Journal.answer(s,n,game.streak))notifyAchievement(a);game.index++;if(game.index===game.pool.length)$('retireJourney').hidden=true;$('progress').textContent=`${game.index}/${game.pool.length}`;if(game.mode.relaxed||game.index===game.pool.length){game.locked=true;map.active=false;const current=game;const go=()=>{if(game!==current||game.done)return;if(game.mode.relaxed)showFact(s);else finish()};if(!game.mode.relaxed)pause();if(duration>0&&map.canvas&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(go,duration);else go()}else next()}
+function pick(s){if(!game||game.done||game.locked||s.found)return;const target=game.pool[game.index];if(game.wrong.length>=3&&s.id!==target.id)return;play("click");if(s.id!==target.id){game.mistakes++;game.streak=0;game.wrong.push(km(s,target));map.wrong(s);if(game.wrong.length===3){game.revealed++;map.reveal(target);showFeedback('הנקודה הנכונה מהבהבת. לחצו עליה כדי להמשיך.')}else showFeedback('לא כאן. נסו שוב.');return}const n=game.wrong.length;game.buckets[Math.min(3,n)]++;if(n===0){game.first++;game.streak++;game.longestStreak=Math.max(game.longestStreak,game.streak)}else game.hard.push({name:target.name,attempts:n,km:Math.round(Math.max(...game.wrong))});const factor=[1,.65,.3,0][Math.min(n,3)],distanceFactor=n?1-.65*(1-Math.exp(-Math.max(...game.wrong)/35)):1;game.points+=100*factor*distanceFactor;s.found=true;const duration=AtlasAudio.write?.(s.name,settings.sound)||0;map.found(s,duration);notifyJournal(Journal.answer(s,n,game.streak,game.discoveries));game.index++;if(game.index===game.pool.length)$('retireJourney').hidden=true;$('progress').textContent=`${game.index}/${game.pool.length}`;if(game.mode.relaxed||game.index===game.pool.length){game.locked=true;map.active=false;const current=game;const go=()=>{if(game!==current||game.done)return;if(game.mode.relaxed)showFact(s);else finish()};if(!game.mode.relaxed)pause();if(duration>0&&map.canvas&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(go,duration);else go()}else next()}
 function showFact(s){
  $('retireFact').hidden=!canRetire();
  $('factName').textContent=s.name;
@@ -145,14 +153,26 @@ function finish(){
  let outcome;
  if(!early){
   const record={date:new Date().toISOString(),mode:levelName(g.mode),modeId:modeKey(g.mode),relaxed:g.mode.relaxed,score,time:g.mode.relaxed?null:g.elapsed,count:g.pool.length,unit:unit(g.mode)};
-  outcome=Journal.finish(record);
+  outcome=Journal.finish(record,g.longestStreak);
   Store.add(record);
  }
+ renderJourneyXp(outcome);
  $('recordStamp').hidden=!outcome?.best;
  play('finish');
  showDialog('resultsDialog');
- for(const achievement of outcome?.achievements||[])notifyAchievement(achievement);
+ notifyJournal(outcome);
  if(outcome?.best)notifyAchievement({name:'שיא אישי חדש!',desc:'שיפור השיא בדרגה ובאורך המסע הזה',icon:'◎'});
+}
+function renderJourneyXp(outcome){
+ const xp=outcome?.xp;
+ $('resultXp').hidden=!xp;
+ if(!xp)return;
+ $('xpEarned').textContent=(xp.base+xp.special).toLocaleString('he-IL');
+ $('xpStreak').textContent=xp.streak?'+'+xp.streak.toLocaleString('he-IL'):'';
+ $('xpStreak').hidden=!xp.streak;
+ $('xpStreak').title=`בונוס רצף של ${xp.streakRate}%`;
+ $('xpSpecial').textContent=xp.special?`כולל בונוס מצב מיוחד של 10% (+${xp.special})`:'';
+ $('xpSpecial').hidden=!xp.special;
 }
 const RESULT_TIPS={
  'נקודות שנחשפו':'מספר המקומות שבהם טעיתם שלוש פעמים והמשחק חשף את הנקודה הנכונה. על מקום כזה לא מתקבל ניקוד.',
@@ -183,6 +203,12 @@ function setDetails(button,open){
  details.classList?.toggle('expanded',open);
  details.inert=!open;
 }
+function renderLevel({level,total,current,required}){
+ $('journalLevelNumber').textContent=level.toLocaleString('he-IL');
+ $('journalLevelProgress').textContent=`${current.toLocaleString('he-IL')} / ${required.toLocaleString('he-IL')}`;
+ $('journalLevelTotal').textContent=total.toLocaleString('he-IL');
+ $('journalLevelBar').value=Number(current*10000n/required)/100;
+}
 function journalTab(stamps=false){$('journalDataTab').setAttribute('aria-selected',String(!stamps));$('journalStampsTab').setAttribute('aria-selected',String(stamps));$('journalDataPanel').hidden=stamps;$('journalStampsPanel').hidden=!stamps}
 $('journalDataTab').onclick=()=>journalTab(false);$('journalStampsTab').onclick=()=>journalTab(true);
 
@@ -209,7 +235,7 @@ journalDialog.addEventListener('touchend',event=>{
  event.preventDefault();
  journalTab(stamps);
 },{passive:false});
-function showHistory(){journalTab(false);const snap=Journal.snapshot(),list=$('historyList'),stats=$('journalStats'),grid=$('achievementGrid'),regions=$('journalRegions');for(const el of [list,stats,grid,regions])el.replaceChildren();for(const [label,v] of [['יישובים שזוהו',snap.settlements],['מסעות שהושלמו',snap.s.sessions],['אתרים היסטוריים שהתגלו',snap.sites],['ציון אישי ממוצע',snap.s.scored?Math.round(snap.s.scoreSum/snap.s.scored)+'%':'—']]){const d=document.createElement('div'),l=document.createElement('span'),b=document.createElement('b');l.textContent=label;b.textContent=String(v);d.append(l,b);stats.append(d)}for(const a of Journal.defs){const won=!!snap.s.unlocked[a.id];if(a.secret&&!won)continue;const d=document.createElement('div'),icon=document.createElement('span'),title=document.createElement('b'),desc=document.createElement('small');d.className='achievement-card'+(won?'':' locked');icon.className='achievement-icon';icon.textContent=a.icon;title.textContent=a.name;desc.textContent=a.desc;d.append(icon,title,desc);grid.append(d)}for(const a of snap.regions){const row=document.createElement('div'),name=document.createElement('span'),track=document.createElement('span'),fill=document.createElement('span'),n=document.createElement('span');row.className='journal-region';name.textContent=a.name;track.className='result-bar-track';fill.className='result-bar-fill';fill.style.width=(a.total?100*a.found/a.total:0)+'%';n.textContent=a.found+'/'+a.total;track.append(fill);row.append(name,track,n);regions.append(row)}const records=Store.get('records',[]);if(!records.length)list.textContent='עדיין לא נשמרו מסעות.';for(const r of records){const d=document.createElement('div');d.className='record';d.textContent=`${new Date(r.date).toLocaleDateString('he-IL')} · ${levelNameForRecord(r)} · ${r.relaxed?'למידה רגועה':r.score+'% · '+fmt(r.time)} · ${r.count} ${r.unit||'מיקומים'}`;list.append(d)}pause();showDialog('historyDialog')}
+function showHistory(){journalTab(false);const snap=Journal.snapshot(),list=$('historyList'),stats=$('journalStats'),grid=$('achievementGrid'),regions=$('journalRegions');for(const el of [list,stats,grid,regions])el.replaceChildren();renderLevel(snap.progress);for(const [label,v] of [['יישובים שזוהו',snap.settlements],['מסעות שהושלמו',snap.s.sessions],['אתרים היסטוריים שהתגלו',snap.sites],['ציון אישי ממוצע',snap.s.scored?Math.round(snap.s.scoreSum/snap.s.scored)+'%':'—']]){const d=document.createElement('div'),l=document.createElement('span'),b=document.createElement('b');l.textContent=label;b.textContent=String(v);d.append(l,b);stats.append(d)}for(const a of Journal.defs){const won=!!snap.s.unlocked[a.id];if(a.secret&&!won)continue;const d=document.createElement('div'),icon=document.createElement('span'),title=document.createElement('b'),desc=document.createElement('small'),text=document.createElement('div');d.className='achievement-card'+(won?'':' locked');icon.className='achievement-icon';icon.textContent=a.icon;title.textContent=a.name;desc.textContent=a.desc;text.append(title,desc);d.append(icon,text);grid.append(d)}for(const a of snap.regions){const row=document.createElement('div'),name=document.createElement('span'),track=document.createElement('span'),fill=document.createElement('span'),n=document.createElement('span');row.className='journal-region';name.textContent=a.name;track.className='result-bar-track';fill.className='result-bar-fill';fill.style.width=(a.total?100*a.found/a.total:0)+'%';n.textContent=a.found+'/'+a.total;track.append(fill);row.append(name,track,n);regions.append(row)}const records=Store.get('records',[]);if(!records.length)list.textContent='עדיין לא נשמרו מסעות.';for(const r of records){const d=document.createElement('div');d.className='record';d.textContent=`${new Date(r.date).toLocaleDateString('he-IL')} · ${levelNameForRecord(r)} · ${r.relaxed?'למידה רגועה':r.score+'% · '+fmt(r.time)} · ${r.count} ${r.unit||'מיקומים'}`;list.append(d)}pause();showDialog('historyDialog')}
 
 LEVELS.forEach(([id,name])=>{const row=document.createElement('label');row.className='setting-row';const text=document.createElement('span');text.textContent=name;const input=document.createElement('input');input.type='radio';input.name='difficulty';input.value=id;input.className='square';input.onchange=renderCount;row.append(text,input);$('difficultyList').append(row);const host=document.createElement('div');host.id='countHost-'+id;$('difficultyList').append(host)});
 $('settings').onclick=()=>{pause();syncSettings();$('settingsNotice').hidden=!game||game.done;showDialog('settingsDialog')};function specialChange(id,other){if($(id).checked)$(other).checked=false;document.querySelectorAll('[name=difficulty]').forEach(e=>e.disabled=$('settler').checked||$('guide').checked);renderCount()}
@@ -243,10 +269,20 @@ function bindTip(b){function show(){const dlg=b.closest('dialog');dlg.append(tip
 document.querySelectorAll('[data-tip]').forEach(bindTip);['settingsDialog','resultsDialog'].forEach(id=>$(id).addEventListener('close',hideTip));
 $('info').onclick=()=>{pause();showDialog('infoDialog')};
 $('infoDialog').addEventListener('close',()=>{Store.set('welcomeSeen',true);resume()});$('welcomeGo').onclick=()=>closeDialog('infoDialog',()=>{if(!settings.spectator&&(!game||game.done))start()});
- // Every actual click, including blank map/paper. A label generates a second
- // native click on its input; suppress only that forwarded event.
  let forwardedInput=null;
- document.addEventListener('click',e=>{if(forwardedInput===e.target){forwardedInput=null;return}forwardedInput=null;const label=e.target?.closest?.('label');if(label?.control&&label.control!==e.target){forwardedInput=label.control;setTimeout(()=>{forwardedInput=null},0)}play('click')},true);
+ document.addEventListener('click',e=>{
+  if(forwardedInput===e.target){forwardedInput=null;return}
+  forwardedInput=null;
+  const target=e.target;
+  const control=target?.closest?.('button,input,select,summary,a[href]');
+  if(control){if(!control.disabled&&control.getAttribute('aria-disabled')!=='true')play('click');return}
+  if(target?.closest?.('[data-tip]'))return;
+  const labelControl=target?.closest?.('label')?.control;
+  if(!labelControl||labelControl.disabled)return;
+  forwardedInput=labelControl;
+  setTimeout(()=>{forwardedInput=null},0);
+  play('click');
+ },true);
  document.querySelectorAll('dialog').forEach(el=>{if(el.id==='factDialog')return;el.addEventListener('cancel',e=>{e.preventDefault();closeDialog(el.id)})});
 
 map.el.addEventListener('pointermove',e=>{questionPointer=e.pointerType==='mouse';if(!game||game.done||game.locked||!questionPointer||map.pointers.size){$('cursorQuestion').hidden=true;return}const label=$('cursorQuestion');label.hidden=false;label.style.left=Math.max(5,Math.min(innerWidth-label.offsetWidth-5,e.clientX+17))+'px';label.style.top=Math.max(5,Math.min(innerHeight-label.offsetHeight-5,e.clientY+19))+'px'});map.el.addEventListener('pointerleave',()=>{questionPointer=false;$('cursorQuestion').hidden=true});

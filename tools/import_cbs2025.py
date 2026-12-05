@@ -13,7 +13,7 @@ rows=sheet.get_range('A1:AD2000').values
 assert rows[0][12]=='סך הכל אוכלוסייה 2025' and rows[0][20]=='קואורדינטות'
 transform=Transformer.from_crs(2039,4326,always_xy=True)
 # Editorial selection of iconic kibbutzim; not a CBS classification.
-iconic={62,79,130,147,315,358,273,885,256,89,82,397,694}
+iconic={57,62,79,130,147,315,358,273,885,256,89,82,397,694}
 kind={310:'מושב',191:'מושב',320:'מושב שיתופי',192:'מושב שיתופי',330:'קיבוץ',193:'קיבוץ',340:'יישוב מוסדי',350:'יישוב כפרי',370:'יישוב קהילתי',440:'יישוב כפרי',450:'יישוב כפרי'}
 # Preserve existing fact keys and stable IDs where they are used in tests/history.
 alias={3000:'jerusalem',5000:'telaviv',4000:'haifa',8500:'ramla',62:'degania'}

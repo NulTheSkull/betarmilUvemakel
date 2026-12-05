@@ -172,7 +172,7 @@ dialog{background:var(--panel) url('../assets/paper.webp') center/cover no-repea
 .detail-wrap.expanded{grid-template-rows:1fr;opacity:1}
 .detail-wrap>div{min-height:0;overflow:hidden}
 .record-stamp{color:#98513c;border:3px double #98513c;display:table;margin:12px auto 24px;padding:7px 17px;transform:rotate(-5deg);font-size:25px;text-align:center;animation:stamp-in .38s ease-out}.record-stamp small{display:block;font-size:12px}.record-stamp[hidden]{display:none}@keyframes stamp-in{from{opacity:0;transform:scale(1.3) rotate(-9deg)}to{opacity:1;transform:scale(1) rotate(-5deg)}}
-#journalStats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid var(--line);padding:14px 0}#journalStats>div{display:grid;gap:3px}#journalStats span{font-size:14px;color:var(--muted)}#journalStats b{font-size:28px;font-weight:normal;line-height:1.1}.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 8px;margin:15px 0 25px}.achievement-card{text-align:center;display:grid;justify-items:center;align-content:start;gap:5px}.achievement-card.locked{opacity:.36}.achievement-icon{width:64px;height:64px;border:3px double #986e4e;border-radius:50%;display:grid;place-items:center;color:#986e4e;font-family:Georgia,serif;font-size:32px;line-height:1;transform:rotate(-7deg)}.achievement-card b{font-weight:normal;font-size:16px}.achievement-card small{font-size:12px;line-height:1.3;color:var(--muted)}.journal-region{display:grid;grid-template-columns:1fr 1fr 65px;align-items:center;gap:7px;margin:9px 0;font-size:14px}.journal-region .result-bar-fill{background:#718269}#journalRegions{margin-bottom:22px}.achievement-toast{
+#journalStats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid var(--line);padding:14px 0}#journalStats>div{display:grid;gap:3px}#journalStats span{font-size:14px;color:var(--muted)}#journalStats b{font-size:28px;font-weight:normal;line-height:1.1}.achievement-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:15px 0 25px}.achievement-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--line);text-align:start}.achievement-card.locked{opacity:.36}.achievement-icon{width:64px;height:64px;border:3px double #986e4e;border-radius:50%;display:grid;place-items:center;color:#986e4e;font-family:Georgia,serif;font-size:32px;line-height:1;transform:rotate(-7deg)}.achievement-card b{display:block;font-size:17px}.achievement-card small{display:block;margin-top:3px;font-size:13px;line-height:1.35;color:var(--muted)}.journal-region{display:grid;grid-template-columns:1fr 1fr 65px;align-items:center;gap:7px;margin:9px 0;font-size:14px}.journal-region .result-bar-fill{background:#718269}#journalRegions{margin-bottom:22px}.achievement-toast{
  position:fixed;
  inset:calc(var(--hud-gap) + 52px) var(--hud-gap) auto auto;
  margin:0;
@@ -222,6 +222,14 @@ dialog{background:var(--panel) url('../assets/paper.webp') center/cover no-repea
 }
 #journalStampsPanel{max-height:min(58vh,480px);overflow-y:auto;overflow-x:hidden;padding:0 5px}
 #journalStampsPanel .achievement-grid{margin:12px 0}
+.journal-level{display:grid;gap:7px;padding:13px 0 15px}
+.journal-level-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 18px}
+.journal-level-heading strong{font-size:22px}
+.journal-level-heading span,.journal-level small,.result-xp small{color:var(--muted)}
+.journal-level progress{width:100%;height:10px;accent-color:#536d50}
+.result-xp{text-align:center;margin:0 0 18px}
+.result-xp b{font-size:21px;margin-inline-start:.3em}
+.result-xp #xpStreak{color:#2e623b}
 dialog,.result-hard,#journalStampsPanel,#historyList{scrollbar-width:thin;scrollbar-color:#64513b transparent}
 dialog::-webkit-scrollbar,.result-hard::-webkit-scrollbar,#journalStampsPanel::-webkit-scrollbar,#historyList::-webkit-scrollbar{width:8px;height:8px}
 dialog::-webkit-scrollbar-track,.result-hard::-webkit-scrollbar-track,#journalStampsPanel::-webkit-scrollbar-track,#historyList::-webkit-scrollbar-track{background:transparent}
