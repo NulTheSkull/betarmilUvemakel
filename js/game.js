@@ -30,10 +30,46 @@ function syncSettings(){document.querySelectorAll('[name=difficulty]').forEach(e
 function syncSound(){for(const [id,key,label] of [['sound','sound','צלילים'],['music','music','מוזיקה']]){const el=$(id);el.setAttribute('aria-pressed',String(!settings[key]));el.setAttribute('aria-label',(settings[key]?'השתקת ':'הפעלת ')+label)}AtlasAudio.setMusic?.(settings.music);AtlasAudio.setEffects?.(settings.sound)}
 function showDialog(id){$('cursorQuestion').hidden=true;const el=$(id);if(el.open)return;el.showModal();play('menuOpen');if(el.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:'translate(4vw,65vh) rotate(7deg) scale(.83,.22)'},{opacity:1,transform:'translate(0,0) rotate(-1deg) scale(1,1.02)',offset:.82},{opacity:1,transform:'none'}],{duration:430,easing:'cubic-bezier(.19,1,.32,1)'});moveToast()}
 function closeDialog(id,after){const el=$(id);if(!el.open||el.closing)return;el.closing=true;play('menuClose');const done=()=>{el.close();el.closing=false;moveToast();after?.()};if(el.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const a=el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translate(-3vw,65vh) rotate(-5deg) scale(.88,.18)'}],{duration:280,easing:'cubic-bezier(.55,.05,.8,.5)',fill:'forwards'});a.onfinish=()=>{a.cancel();done()};}else done()}
-function moveToast(){const el=$('achievementToast');if(!el||!document.body)return;const host=document.querySelector('dialog[open]:last-of-type')||Array.from(document.querySelectorAll('dialog[open]')).at(-1)||document.body;if(el.parentNode!==host)host.append(el)}
+function moveToast(){
+ const el=$('achievementToast');
+ if(!el||!document.body)return;
+ const host=Array.from(document.querySelectorAll('dialog[open]')).at(-1)||document.body;
+ if(el.parentNode!==host)host.append(el);
+ // Keep the notice anchored to the viewport even while its dialog folds.
+ if(!el.hidden&&el.showPopover&&!el.matches(':popover-open'))el.showPopover();
+}
+document.addEventListener('close',moveToast,true);
 let toastQueue=[],toastBusy=false;
 function notifyAchievement(a){if(!a)return;toastQueue.push(a);if(!toastBusy)showNextToast()}
-function showNextToast(){const a=toastQueue.shift(),el=$('achievementToast');if(!a){toastBusy=false;el.hidden=true;return}toastBusy=true;el.hidden=true;el.replaceChildren();const icon=document.createElement('span'),text=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('small');icon.className='achievement-icon';icon.textContent=a.icon;title.textContent=a.name;desc.textContent=a.desc;text.append(title,desc);el.append(icon,text);moveToast();el.hidden=false;play('achievement');setTimeout(()=>{el.hidden=true;showNextToast()},3700)}
+function showNextToast(){
+ const a=toastQueue.shift(),el=$('achievementToast');
+ if(!a){toastBusy=false;return}
+ toastBusy=true;
+ const icon=document.createElement('span'),text=document.createElement('div');
+ const title=document.createElement('strong'),desc=document.createElement('small');
+ icon.className='achievement-icon';
+ icon.textContent=a.icon;
+ title.textContent=a.name;
+ desc.textContent=a.desc;
+ text.append(title,desc);
+ el.replaceChildren();
+ el.append(icon,text);
+ el.hidden=false;
+ moveToast();
+ if(el.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  el.animate([
+   {opacity:0,transform:'translate(calc(100% + 48px), -14px) perspective(620px) rotate(-7deg) rotateY(-48deg) scaleY(.6)'},
+   {opacity:1,transform:'translate(-3px, 2px) perspective(620px) rotate(1deg) rotateY(4deg) scaleY(1.02)',offset:.8},
+   {opacity:1,transform:'none'}
+  ],{duration:480,easing:'cubic-bezier(.2,.8,.3,1)'});
+ }
+ play('achievement');
+ setTimeout(()=>{
+  if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover();
+  el.hidden=true;
+  showNextToast();
+ },3700);
+}
 function showFeedback(text){clearTimeout(feedbackTimer);$('feedback').textContent=text;$('feedback').hidden=false;feedbackTimer=setTimeout(()=>$('feedback').hidden=true,1700)}
 function updateClockVisibility(){$('timeStat').hidden=!settings.showClock||settings.relaxed||settings.spectator}
 function preview(animate=false){game=null;map.active=false;const p=settings.spectator?pool(settings):samplePool(settings);map.fit(settings.settler,settings.guide,animate);map.points(p,settings.sameSize,settings.spectator);$('stats').hidden=settings.spectator;$('progress').textContent=`0/${p.length}`;$('timer').textContent='00:00';updateClockVisibility();$('startMode').textContent=levelName()+(settings.relaxed?' · למידה רגועה':'');$('startPanel').hidden=settings.spectator;$('question').hidden=true;$('cursorQuestion').hidden=true;$('feedback').hidden=true}
