@@ -87,7 +87,7 @@ window.AtlasMap=class{
  reducedMotion(){return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
  screenPoint(item){return [item.xy[0]*this.z+this.x,item.xy[1]*this.z+this.y]}
  navigationHeight(){
-  const nav=document.querySelector('.hud-right');
+  const nav=document.querySelector('.game-controls');
   const bounds=nav?.getBoundingClientRect?.();
   return bounds?.bottom>=this.el.clientHeight-1?bounds.height:0;
  }
@@ -210,7 +210,8 @@ window.AtlasMap=class{
   reserve({x:w/2-150,y:0,w:300,h:75});
   const inset=this.navigationHeight();
   if(inset)reserve({x:0,y:h-inset-11,w,h:inset+11});
-  reserve({x:0,y:h-115-inset,w:100,h:115});reserve({x:w-58,y:h-125-inset,w:58,h:125});
+  reserve({x:0,y:h-115-inset,w:100,h:115});
+  if(!inset)reserve({x:w-58,y:h-125,w:58,h:125});
   visible.sort((a,b)=>this.isHovered(b.it)-this.isHovered(a.it)||(b.it.writeUntil>t)-(a.it.writeUntil>t)||b.rank-a.rank||a.it.s.id.localeCompare(b.it.s.id));
   for(const {it,x,y,rank} of visible){
    const highlighted=this.isHovered(it);const text=it.s.name,size=(this.spectator?(rank>=100000?16:rank>=20000?14:12):14)+(highlighted?4:0);

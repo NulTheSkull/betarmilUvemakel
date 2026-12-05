@@ -2,10 +2,8 @@
 @media (max-width: 640px) {
  :root {
   --navigation-row-height: 56px;
-  --navigation-height: calc(var(--navigation-row-height) + env(safe-area-inset-bottom));
-  --journey-tab-width: clamp(138px, 42vw, 204px);
-  --mobile-map-button-size: 44px;
-  --mobile-map-side: calc(var(--hud-gap) + var(--mobile-map-button-size) + 6px);
+  --navigation-rise: 16px;
+  --navigation-height: calc(var(--navigation-row-height) + var(--navigation-rise) + env(safe-area-inset-bottom));
  }
  .hud {
   display: flex;
@@ -22,7 +20,7 @@
   font-size: clamp(26px, 8vw, 35px);
  }
  .hud:has(#question:not([hidden])) h1 { display: none; }
- .journey-prompt { order: -1; max-width: min(100%, 24rem); }
+ .journey-prompt { order: -1; max-width: min(calc(100% - 88px), 24rem); }
  .journey-prompt:has(#question[hidden]) { display: none; }
  .hud-summary .stats {
   grid-area: auto;
@@ -46,77 +44,96 @@
   border-inline-start: 1px solid var(--line);
  }
 
- .hud-right {
+ .game-controls {
   position: fixed;
   inset: auto 0 0;
-  width: 100%;
+  z-index: 11;
   display: grid;
-  grid-template-columns: 1fr var(--journey-tab-width) 1fr 1fr;
-  gap: 0;
+  grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(0, 2.5fr) repeat(2, minmax(44px, 1fr));
+  grid-template-rows: var(--navigation-row-height);
   height: var(--navigation-height);
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--navigation-rise) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  pointer-events: none;
+ }
+ .game-controls::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--navigation-rise) 0 0;
+  border-top: 1px solid var(--ink);
   background: var(--panel) url('../assets/paper.webp') center/cover;
   background-blend-mode: multiply;
-  border-top: 1px solid var(--ink);
   box-shadow: 0 -3px 18px #28251824;
+  pointer-events: auto;
  }
- .hud-right .tool {
+ .game-controls > .hud-right, .game-controls > #startPanel, .game-controls > .map-tools { display: contents; }
+ .game-controls button { pointer-events: auto; }
+ .game-controls button:focus-visible { outline-offset: -4px; }
+ .map-tools #plus, .map-tools #minus { display: none; }
+
+ .game-controls :is(#reset, #startMode, #history, #settings) {
+  grid-row: 1;
+  place-items: center;
   width: 100%;
   height: 100%;
-  min-height: 44px;
-  grid-template-rows: 23px auto;
-  align-content: center;
-  gap: 2px;
-  padding: 2px;
+  padding: 4px;
   border: 0;
   background: transparent;
  }
- .hud-right .tool svg { width: 23px; height: 23px; }
- .hud-right .nav-label { display: block; font-size: 13px; }
- .hud-right .tool:focus-visible, #startMode:focus-visible { outline-offset: -4px; }
- #settings { grid-column: 1; }
- #history { grid-column: 3; }
- #info { grid-column: 4; }
- #startMode {
-  /* The selector occupies the second slot of the fixed navigation bar. */
-  --navigation-link-width: calc((100vw - env(safe-area-inset-right) - env(safe-area-inset-left) - var(--journey-tab-width)) / 3);
-  position: fixed;
-  inset: auto auto env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 2 * var(--navigation-link-width));
-  width: var(--journey-tab-width);
-  height: var(--navigation-row-height);
-  padding: 4px 7px;
-  gap: 6px;
-  font-size: clamp(13px, 3.8vw, 17px);
+ .game-controls :is(#settings, #startMode) { border-inline-start: 1px solid var(--line); }
+ .game-controls :is(#reset, #history, #settings) svg { width: 25px; height: 25px; }
+ #reset { grid-column: 1; }
+ #startMode { grid-column: 2; font-size: clamp(13px, 3.5vw, 16px); line-height: 1.1; text-wrap: balance; }
+ #startModeName, #startMode::after { display: none; }
+ .mobile-journey-label { display: inline; }
+ #startMode:disabled { color: var(--muted); opacity: .58; }
+ #history { grid-column: 4; }
+ #settings { grid-column: 5; }
+
+ .game-controls #startPanel :is(#start, #retireJourney), #spectatorBadge {
+  grid-area: 1 / 3;
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  height: calc(var(--navigation-row-height) + var(--navigation-rise));
+  margin-block-start: calc(-1 * var(--navigation-rise));
+  padding: 4px;
+  transform: none;
+  font-size: clamp(17px, 4.4vw, 23px);
   line-height: 1.1;
   white-space: normal;
-  border: 0;
-  border-top: 1px solid var(--ink);
-  border-inline: 1px solid var(--line);
+  text-wrap: balance;
+  box-shadow: 0 -2px 7px #28251824;
  }
- #startMode::after { flex: none; }
- #startMode:disabled { background: #e8dec5; }
- #startPanel {
-  bottom: calc(var(--navigation-height) + 30px);
-  inset-inline: 0;
-  padding-inline: var(--mobile-map-side);
-  transform: none;
-  grid-template-areas: 'action';
+ #spectatorBadge {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
  }
- #startPanel .action {
-  max-width: 100%;
-  min-height: 46px;
-  padding-inline: 16px;
-  white-space: normal;
+
+ #info {
+  position: fixed;
+  top: var(--mobile-hud-top);
+  left: max(var(--hud-gap), env(safe-area-inset-left));
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-color: var(--line);
  }
- .map-tools, .cartography { bottom: calc(var(--navigation-height) + 28px); }
- .map-tools { right: max(var(--hud-gap), env(safe-area-inset-right)); }
- .cartography { left: max(var(--hud-gap), env(safe-area-inset-left)); }
- .map-tools button { width: var(--mobile-map-button-size); height: var(--mobile-map-button-size); }
+ .cartography {
+  bottom: calc(var(--navigation-height) + 26px);
+  left: max(var(--hud-gap), env(safe-area-inset-left));
+ }
  .map-credit { bottom: calc(var(--navigation-height) + 3px); line-height: 1.15; }
- #feedback, #startPanel:has(#retireJourney:not([hidden])) ~ #feedback {
-  bottom: calc(var(--navigation-height) + 110px);
+ #feedback, .game-controls:has(#retireJourney:not([hidden])) ~ #feedback {
+  bottom: calc(var(--navigation-height) + 40px);
   width: max-content;
-  max-width: min(360px, calc(100vw - 2 * var(--mobile-map-side)));
+  max-width: min(360px, calc(100vw - 124px));
   font-size: 16px;
  }
 

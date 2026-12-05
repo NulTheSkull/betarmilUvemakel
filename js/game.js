@@ -169,9 +169,12 @@ function showNextToast(){
 function showFeedback(text){clearTimeout(feedbackTimer);$('feedback').textContent=text;$('feedback').hidden=false;feedbackTimer=setTimeout(()=>$('feedback').hidden=true,1700)}
 function updateClockVisibility(){$('timeStat').hidden=!settings.showClock||settings.relaxed||settings.spectator}
 function updateJourneyControls(){
- $('startMode').textContent=levelName()+(settings.relaxed?' · למידה רגועה':'');
+ const journeyName=levelName()+(settings.relaxed?' · למידה רגועה':'');
+ $('startModeName').textContent=journeyName;
+ $('startMode').title=journeyName;
  $('startMode').disabled=activeJourney();
  $('start').hidden=settings.spectator||activeJourney();
+ $('spectatorBadge').hidden=!settings.spectator;
  $('retireJourney').hidden=!canRetire();
 }
 function preview({recenter=false,animate=false}={}){

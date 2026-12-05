@@ -17,7 +17,7 @@ dialog{color:var(--ink);background:var(--panel) url('../assets/grain.png') repea
  transform:translateX(-50%);
 }
 #factDialog #retireFact{margin-top:12px}
-#retireJourney:not([hidden])~#feedback{bottom:calc(68px + env(safe-area-inset-bottom))}.results-big{display:flex;justify-content:center;gap:26px;text-align:center;flex-wrap:wrap;margin:20px 0 30px}.results-big div{display:grid;gap:6px}.results-big b{font:normal 52px/1 var(--font-display)}.results-big span{color:var(--muted)}.history-disclosure{border-top:1px solid var(--line);padding:10px 0}
+.results-big{display:flex;justify-content:center;gap:26px;text-align:center;flex-wrap:wrap;margin:20px 0 30px}.results-big div{display:grid;gap:6px}.results-big b{font:normal 52px/1 var(--font-display)}.results-big span{color:var(--muted)}.history-disclosure{border-top:1px solid var(--line);padding:10px 0}
 .journal-reset{border-top:1px solid var(--line)}
 #discardJournal{
  min-width:0;
@@ -236,7 +236,9 @@ dialog::-webkit-scrollbar-track,.result-hard::-webkit-scrollbar-track,#journalSt
 dialog::-webkit-scrollbar-thumb,.result-hard::-webkit-scrollbar-thumb,#journalStampsPanel::-webkit-scrollbar-thumb,#historyList::-webkit-scrollbar-thumb{background:#64513b;border:2px solid transparent;background-clip:padding-box;border-radius:0}
 
 .welcome-info .about-version{margin:6px 0 0;text-align:center;color:var(--muted);font-size:13px;opacity:.75}
-.nav-label { display: none; }
+.game-controls { display: contents; }
+.game-controls .hud-right { z-index: 10; }
+.mobile-journey-label, #spectatorBadge { display: none; }
 
 .journey-prompt {
  position: absolute;
@@ -362,7 +364,7 @@ dialog.confirmation .reset-actions { max-width: none; margin: 0 5px 5px; }
 #scoreBox:has(#perfectJourney[data-pending]) #scoreFace::before,
 #scoreBox:has(#perfectJourney[data-pending]) #scoreFace::after { visibility: hidden; }
 
-#startPanel:has(#retireJourney:not([hidden])) ~ #feedback { bottom: max(115px, 14vh); }
+.game-controls:has(#retireJourney:not([hidden])) ~ #feedback { bottom: max(115px, 14vh); }
 
 @media (max-width: 640px) {
  .journey-prompt { grid-area: 1 / 2; position: static; transform: none; max-width: 100%; }

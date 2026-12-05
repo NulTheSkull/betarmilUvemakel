@@ -3,7 +3,7 @@ const texts=[],labels=[],arcs=[],images=[],fills=[],boundaries=[],elements={},li
 let dotStrokes=0,textStrokes=0;
 const dotFills=[];
 const context={globalAlpha:1,setTransform(){},fillRect(){},drawImage(...args){images.push(args)},beginPath(){},arc(x,y,r){arcs.push([r,this.globalAlpha])},fill(...a){if(a.length)fills.push(a);else dotFills.push(this.fillStyle)},stroke(...args){if(!args.length){dotStrokes++;strokeColors.push(this.strokeStyle)}else boundaries.push(...args)},strokeText(){textStrokes++},fillText(s,x,y){texts.push(s);labels.push([s,x,y,this.font,this.globalAlpha,this.fillStyle])},measureText(s){return {width:s.length*7}},save(){},restore(){},translate(){},scale(){},rotate(){},moveTo(){},lineTo(){}};
-function el(k){return elements[k]??=( {clientWidth:1280,clientHeight:800,width:0,height:0,style:{},classList:{add(){},remove(){}},addEventListener(name,listener){listeners[name]=listener},setAttribute(){},getContext(){return context}})}
+function el(k){return elements[k]??=( {clientWidth:1280,clientHeight:800,width:0,height:0,style:{},classList:{add(){},remove(){}},addEventListener(name,listener){listeners[name]=listener},setAttribute(){},setPointerCapture(){},getContext(){return context}})}
 let now=1000;
 const streakInk=fs.readFileSync('css/theme.css','utf8').match(/--streak-ink:(#[\da-f]{6})/i)[1];
 const ctx={console,Math,Map,getComputedStyle:()=>({getPropertyValue:key=>key==='--streak-ink'?streakInk:''}),Path2D:class{constructor(path){this.path=path}},performance:{now:()=>now},Image:class{constructor(){this.complete=true;this.naturalWidth=100}},document:{querySelector:el},window:null,requestAnimationFrame:()=>1};ctx.window=ctx;ctx.devicePixelRatio=1;ctx.addEventListener=()=>{};vm.createContext(ctx);
@@ -116,3 +116,28 @@ labels.length=0;
 m.drawCelebrations(context,1280,800,now+20);
 assert.ok(labels.some(([text,,,,,fill])=>text==='+25'&&fill===streakInk));
 console.log('PASS: wrong guesses give no target hints, reveal pulses and delayed ink arrow, sage score accent');
+
+const nav=el('.game-controls');
+assert.equal(m.navigationHeight(),0);
+nav.getBoundingClientRect=()=>({bottom:m.el.clientHeight,height:72});
+assert.equal(m.navigationHeight(),72);
+m.fit(false,false);
+m.active=true;
+let picks=0;
+m.onPick=()=>picks++;
+const touch=(pointerId,clientX,type)=>({pointerId,clientX,clientY:400,pointerType:'touch',type});
+const zoomBefore=m.z;
+listeners.pointerdown(touch(1,580,'pointerdown'));
+listeners.pointerdown(touch(2,700,'pointerdown'));
+listeners.pointermove(touch(2,760,'pointermove'));
+assert.ok(m.z>zoomBefore);
+const zoomed=m.z;
+listeners.pointermove(touch(2,720,'pointermove'));
+assert.ok(m.z<zoomed);
+listeners.pointerup(touch(2,720,'pointerup'));
+listeners.pointerup(touch(1,580,'pointerup'));
+assert.equal(m.pointers.size,0);
+assert.equal(picks,0);
+el('#reset').onclick();
+assert.equal(m.motion.to.z,zoomBefore);
+console.log('PASS: raised mobile bar inset, pinch zoom and map reset');

@@ -47,8 +47,8 @@ for(const [mode,expected] of Object.entries({easy:[10,20,30],big:[10,25,50,75],m
  assert.equal(run(`new Set(samplePool(${s}).map(p=>p.id)).size`),expected[0]);
 }
 run('settings={...settings,settler:false,guide:true,difficulty:"easy",counts:{guide:10},relaxed:false};start()');assert.equal(run('game.pool.length'),10);assert.equal(run('unit(game.mode)'),'אתרים היסטוריים');assert.equal(run('game.pool.every(s=>s.type==="אתר היסטורי")'),true);run('while(!game.done)pick(game.pool[game.index])');assert.equal(run('Store.data.records.at(-1).count'),10);assert.equal(run('Store.data.records.at(-1).unit'),'אתרים היסטוריים');
-run('settings.spectator=true;preview()');assert.equal(run('map.p.length'),83);assert.equal(run('map.spectator'),true);assert.equal($('start').hidden,true);assert.equal($('stats').hidden,true);run('start()');assert.equal(run('game'),null);
-run('settings={...settings,guide:false,difficulty:"easy",counts:{easy:10}};preview()');assert.equal(run('map.p.length'),45);run('settings.spectator=false;preview()');assert.equal(run('map.p.length'),10);assert.equal($('startPanel').hidden,false);
+run('settings.spectator=true;preview()');assert.equal(run('map.p.length'),83);assert.equal(run('map.spectator'),true);assert.equal($('start').hidden,true);assert.equal($('spectatorBadge').hidden,false);assert.equal($('stats').hidden,true);run('start()');assert.equal(run('game'),null);
+run('settings={...settings,guide:false,difficulty:"easy",counts:{easy:10}};preview()');assert.equal(run('map.p.length'),45);run('settings.spectator=false;preview()');assert.equal($('spectatorBadge').hidden,true);assert.equal(run('map.p.length'),10);assert.equal($('startPanel').hidden,false);
 run('syncJourney();$("guide").checked=true;$("guide").onchange()');assert.equal($('settler').checked,false);assert.ok(radios.every(r=>r.disabled));run('$("settler").checked=true;$("settler").onchange()');assert.equal($('guide').checked,false);assert.ok(radios.every(r=>r.disabled));run('$("settler").checked=false;$("settler").onchange()');assert.ok(radios.every(r=>!r.disabled));
 console.log('PASS: six count scales, unique samples, historical-only mode, full spectator pool, mutually exclusive modes');
 
@@ -101,6 +101,12 @@ run('showFact(SETTLEMENTS.find(s=>s.id==="historic-394787428"))');assert.equal($
 console.log('PASS: clock display preserves active session and timing, journal tabs, full data-derived learning coverage, fixed historic summary');
 
 const html=fs.readFileSync('index.html','utf8');
+const controls=html.match(/<nav class="game-controls"[\s\S]*?<\/nav>/)[0];
+for(const id of ['settings','history','start','startMode','reset']){
+ assert.ok(controls.includes('id="'+id+'"'));
+ assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1);
+}
+assert.match(controls,/<span class="mobile-journey-label">בחירת מסע<\/span>/);
 assert.match(html,/<button[^>]*id="resultsBack"[^>]*data-close="resultsDialog"[^>]*>חזרה למפה<\/button>/);
 assert.deepStrictEqual(radios.map(input=>input.value),['easy','big','medium','hard']);
 assert.deepStrictEqual($('difficultyList').children.filter(row=>row.className==='setting-row').map(row=>row.children[0].textContent),["שלום כיתה א'",'עורך דיווחי תנועה','מדריך טיולים','חנון גיאוגרפיה']);
