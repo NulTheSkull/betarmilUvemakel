@@ -1,6 +1,6 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
 const elements=new Map();let radios=[];
-function element(id=''){return {id,children:[],hidden:false,checked:false,disabled:false,value:'',textContent:'',style:{},dataset:{},append(...a){this.children.push(...a);for(const x of a)if(x.name==='difficulty')radios.push(x)},replaceChildren(){this.children=[]},attributes:{},setAttribute(name,value){this.attributes[name]=String(value)},getAttribute(name){return this.attributes[name]??null},addEventListener(){},showModal(){this.open=true},close(){this.open=false},querySelector(){return null}}}
+function element(id=''){return {id,children:[],hidden:false,checked:false,disabled:false,value:'',textContent:'',style:{},dataset:{},append(...a){this.children.push(...a);for(const x of a)if(x.name==='difficulty')radios.push(x)},replaceChildren(){this.children=[]},attributes:{},setAttribute(name,value){this.attributes[name]=String(value)},getAttribute(name){return this.attributes[name]??null},listeners:{},addEventListener(name,listener){this.listeners[name]=listener},showModal(){this.open=true},close(){this.open=false},querySelector(){return null}}}
 const $=id=>{if(!elements.has(id))elements.set(id,element(id));return elements.get(id)};
 $('detailToggle').setAttribute('aria-controls','detailWrap');
 $('historyToggle').setAttribute('aria-controls','historyWrap');
@@ -53,6 +53,29 @@ run('pick(game.pool[0]); globalThis.savedGame=game; $("showClock").checked=false
 assert.equal(run('game===savedGame'),true);assert.equal(run('game.index'),1);assert.equal($('timeStat').hidden,true);assert.notEqual(run('game.clock'),null);
 run('$("showClock").checked=true;$("showClock").onchange()');assert.equal($('timeStat').hidden,false);
 run('journalTab(true)');assert.equal($('journalDataPanel').hidden,true);assert.equal($('journalStampsPanel').hidden,false);run('journalTab(false)');assert.equal($('journalDataPanel').hidden,false);
+const journalGestures=$('historyDialog').listeners;
+const initialMedia=ctx.matchMedia;
+const touchAt=(clientX,clientY,identifier=1)=>({clientX,clientY,identifier});
+function swipeJournal(dx,dy,{cancelable=true,multitouch=false}={}){
+ journalGestures.touchstart({touches:[touchAt(100,150),...(multitouch?[touchAt(120,170,2)]:[])]});
+ let prevented=false;
+ journalGestures.touchend({touches:[],changedTouches:[touchAt(100+dx,150+dy)],cancelable,preventDefault(){prevented=true}});
+ return prevented;
+}
+assert.equal(swipeJournal(80,5),false);
+ctx.matchMedia=query=>({matches:query==='(max-width: 640px)'});
+assert.equal(swipeJournal(40,90),false);
+assert.equal(swipeJournal(30,5),false);
+assert.equal(swipeJournal(80,5,{cancelable:false}),false);
+assert.equal(swipeJournal(80,5,{multitouch:true}),false);
+assert.equal($('journalStampsPanel').hidden,true);
+assert.equal(swipeJournal(80,5),true);
+assert.equal($('journalStampsPanel').hidden,false);
+assert.equal(swipeJournal(80,5),false);
+assert.equal(swipeJournal(-90,5),true);
+assert.equal($('journalStampsPanel').hidden,true);
+ctx.matchMedia=initialMedia;
+console.log('PASS: RTL journal swipe changes tabs on mobile without trapping vertical scrolling');
 assert.equal(run('SETTLEMENTS.filter(s=>s.type!=="אתר היסטורי").every(s=>ATLAS_LEARNING.facts[s.id]?.length>=2&&ATLAS_LEARNING.overviews[s.id])'),true);
 assert.equal(run('SETTLEMENTS.filter(s=>s.type==="אתר היסטורי").every(s=>ATLAS_LEARNING.sites[s.id])'),true);
 run('showFact(SETTLEMENTS.find(s=>s.id==="historic-394787428"))');assert.equal($('factHeading').textContent,'על המקום');

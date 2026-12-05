@@ -59,7 +59,7 @@ function showNextToast(){
  if(el.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const mobile=matchMedia('(max-width: 640px)').matches;
   const frames=mobile?[
-   {opacity:0,transform:'translateY(calc(-100% - 8px))'},
+   {opacity:0,transform:'translateY(calc(-100% - var(--mobile-toast-top, 4px) - 4px))'},
    {opacity:1,transform:'none'}
   ]:[
    {opacity:0,transform:'translate(calc(100% + 48px), -14px) perspective(620px) rotate(-7deg) rotateY(-48deg) scaleY(.6)'},
@@ -173,6 +173,30 @@ function setDetails(button,open){
 }
 function journalTab(stamps=false){$('journalDataTab').setAttribute('aria-selected',String(!stamps));$('journalStampsTab').setAttribute('aria-selected',String(stamps));$('journalDataPanel').hidden=stamps;$('journalStampsPanel').hidden=!stamps}
 $('journalDataTab').onclick=()=>journalTab(false);$('journalStampsTab').onclick=()=>journalTab(true);
+
+const journalDialog=$('historyDialog');
+let journalSwipeStart=null;
+journalDialog.addEventListener('touchstart',event=>{
+ journalSwipeStart=event.touches.length===1&&matchMedia('(max-width: 640px)').matches?event.touches[0]:null;
+},{passive:true});
+journalDialog.addEventListener('touchcancel',()=>{journalSwipeStart=null});
+journalDialog.addEventListener('touchend',event=>{
+ const start=journalSwipeStart;
+ journalSwipeStart=null;
+ if(!start||event.touches.length||!event.cancelable)return;
+ const end=Array.from(event.changedTouches).find(touch=>touch.identifier===start.identifier);
+ if(!end)return;
+ const dx=end.clientX-start.clientX;
+ const dy=end.clientY-start.clientY;
+ if(Math.abs(dx)<55||Math.abs(dx)<1.5*Math.abs(dy))return;
+
+ // The stamps tab is to the left of the data tab in the RTL layout.
+ const stamps=dx>0;
+ const showingStamps=!$('journalStampsPanel').hidden;
+ if(stamps===showingStamps)return;
+ event.preventDefault();
+ journalTab(stamps);
+},{passive:false});
 function showHistory(){journalTab(false);const snap=Journal.snapshot(),list=$('historyList'),stats=$('journalStats'),grid=$('achievementGrid'),regions=$('journalRegions');for(const el of [list,stats,grid,regions])el.replaceChildren();for(const [label,v] of [['יישובים שזוהו',snap.settlements],['מסעות שהושלמו',snap.s.sessions],['אתרים היסטוריים שהתגלו',snap.sites],['ציון אישי ממוצע',snap.s.scored?Math.round(snap.s.scoreSum/snap.s.scored)+'%':'—']]){const d=document.createElement('div'),l=document.createElement('span'),b=document.createElement('b');l.textContent=label;b.textContent=String(v);d.append(l,b);stats.append(d)}for(const a of Journal.defs){const won=!!snap.s.unlocked[a.id];if(a.secret&&!won)continue;const d=document.createElement('div'),icon=document.createElement('span'),title=document.createElement('b'),desc=document.createElement('small');d.className='achievement-card'+(won?'':' locked');icon.className='achievement-icon';icon.textContent=a.icon;title.textContent=a.name;desc.textContent=a.desc;d.append(icon,title,desc);grid.append(d)}for(const a of snap.regions){const row=document.createElement('div'),name=document.createElement('span'),track=document.createElement('span'),fill=document.createElement('span'),n=document.createElement('span');row.className='journal-region';name.textContent=a.name;track.className='result-bar-track';fill.className='result-bar-fill';fill.style.width=(a.total?100*a.found/a.total:0)+'%';n.textContent=a.found+'/'+a.total;track.append(fill);row.append(name,track,n);regions.append(row)}const records=Store.get('records',[]);if(!records.length)list.textContent='עדיין לא נשמרו מסעות.';for(const r of records){const d=document.createElement('div');d.className='record';d.textContent=`${new Date(r.date).toLocaleDateString('he-IL')} · ${levelNameForRecord(r)} · ${r.relaxed?'למידה רגועה':r.score+'% · '+fmt(r.time)} · ${r.count} ${r.unit||'מיקומים'}`;list.append(d)}pause();showDialog('historyDialog')}
 
 LEVELS.forEach(([id,name])=>{const row=document.createElement('label');row.className='setting-row';const text=document.createElement('span');text.textContent=name;const input=document.createElement('input');input.type='radio';input.name='difficulty';input.value=id;input.className='square';input.onchange=renderCount;row.append(text,input);$('difficultyList').append(row);const host=document.createElement('div');host.id='countHost-'+id;$('difficultyList').append(host)});
