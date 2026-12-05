@@ -1,7 +1,9 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
 const elements=new Map();let radios=[];
-function element(id=''){return {id,children:[],hidden:false,checked:false,disabled:false,value:'',textContent:'',style:{},dataset:{},append(...a){this.children.push(...a);for(const x of a)if(x.name==='difficulty')radios.push(x)},replaceChildren(){this.children=[]},setAttribute(){},addEventListener(){},showModal(){this.open=true},close(){this.open=false},querySelector(){return null}}}
+function element(id=''){return {id,children:[],hidden:false,checked:false,disabled:false,value:'',textContent:'',style:{},dataset:{},append(...a){this.children.push(...a);for(const x of a)if(x.name==='difficulty')radios.push(x)},replaceChildren(){this.children=[]},attributes:{},setAttribute(name,value){this.attributes[name]=String(value)},getAttribute(name){return this.attributes[name]??null},addEventListener(){},showModal(){this.open=true},close(){this.open=false},querySelector(){return null}}}
 const $=id=>{if(!elements.has(id))elements.set(id,element(id));return elements.get(id)};
+$('detailToggle').setAttribute('aria-controls','detailWrap');
+$('historyToggle').setAttribute('aria-controls','historyWrap');
 const ctx={console,Math,Date,performance:{now:()=>1000},document:{getElementById:$,createElement:()=>element(),querySelectorAll:(s)=>s==='[name=difficulty]'?radios:[],querySelector:s=>s.includes('difficulty')?radios.find(x=>x.checked):null,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),Store:{data:{},get(k,d){return this.data[k]??d},set(k,v){this.data[k]=v},add(r){(this.data.records??=[]).push(r)}},AtlasAudio:{play(){}},AtlasMap:class{constructor(){this.el=element();this.pointers=new Map();this.reveals=[]}fit(){}points(p,same,spectator){this.p=p;this.spectator=spectator}found(){}wrong(){}reveal(s){this.reveals.push(s.id)}updateSizes(){}}};ctx.window=ctx;vm.createContext(ctx);
 for(const f of ['data/cbs2025.js','data/settlements.js','data/facts.js','data/overviews.js','data/learning.js','js/journal.js','js/game.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
@@ -58,6 +60,16 @@ assert.ok(html.includes('מצב מורה לשל&quot;ח'));
 assert.ok(html.indexOf('id="spectator"')<html.indexOf('id="sameSize"'));
 assert.ok(html.includes('data-tip="האם אתם רוצים לראות כמה זמן אתם במסע? (הזמן עדיין נמדד, רק ברקע בלי שתראו)"'));
 assert.match(html,/יאללה!<\/button><p class="about-version">בטא 1\.2<\/p>/);
-run('setDetails(true)');assert.equal($('detailWrap').inert,false);
-run('setDetails(false)');assert.equal($('detailWrap').inert,true);
+for(const [buttonId,panelId] of [['detailToggle','detailWrap'],['historyToggle','historyWrap']]){
+ const button=$(buttonId),panel=$(panelId);
+ const classes=new Set();
+ panel.classList={toggle(name,open){if(open)classes.add(name);else classes.delete(name)}};
+ for(const open of [true,false,true,false]){
+  button.onclick();
+  assert.equal(button.getAttribute('aria-expanded'),String(open));
+  assert.equal(panel.inert,!open);
+  assert.equal(classes.has('expanded'),open);
+ }
+}
+console.log('PASS: repeated opening and closing of results and journey history');
 console.log('PASS: Beta 1.2 settings, About version and legacy history labels');
