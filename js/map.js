@@ -1,5 +1,5 @@
 // Fast atlas renderer: pre-rendered local raster backgrounds + screen-space points.
-const ATLAS_ANSWERED_INK='#615541';
+const ATLAS_ANSWERED_INK='#82796C';
 window.AtlasMap=class{
  constructor(onPick){
   this.el=document.querySelector('#map');this.canvas=document.querySelector('#atlasCanvas');this.ctx=this.canvas.getContext('2d',{alpha:false});this.onPick=onPick;
