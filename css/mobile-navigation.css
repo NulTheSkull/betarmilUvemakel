@@ -25,6 +25,7 @@
  .journey-prompt { order: -1; max-width: min(100%, 24rem); }
  .journey-prompt:has(#question[hidden]) { display: none; }
  .hud-summary .stats {
+  grid-area: auto;
   flex-direction: row;
   align-items: center;
   gap: 10px;
@@ -84,15 +85,15 @@
   width: var(--journey-tab-width);
   height: var(--navigation-row-height);
   padding: 4px 7px;
-  flex-direction: column;
-  gap: 4px;
-  font-size: clamp(14px, 4vw, 17px);
-  line-height: 1.15;
+  gap: 6px;
+  font-size: clamp(13px, 3.8vw, 17px);
+  line-height: 1.1;
   white-space: normal;
   border: 0;
   border-top: 1px solid var(--ink);
   border-inline: 1px solid var(--line);
  }
+ #startMode::after { flex: none; }
  #startMode:disabled { background: #e8dec5; }
  #startPanel {
   bottom: calc(var(--navigation-height) + 30px);
@@ -113,7 +114,7 @@
  .map-tools button { width: var(--mobile-map-button-size); height: var(--mobile-map-button-size); }
  .map-credit { bottom: calc(var(--navigation-height) + 3px); line-height: 1.15; }
  #feedback, #startPanel:has(#retireJourney:not([hidden])) ~ #feedback {
-  bottom: calc(var(--navigation-height) + 82px);
+  bottom: calc(var(--navigation-height) + 110px);
   width: max-content;
   max-width: min(360px, calc(100vw - 2 * var(--mobile-map-side)));
   font-size: 16px;
@@ -130,4 +131,9 @@
  .dialog-heading h2 { margin-inline: 42px; }
  .setting-row:not(.switch-row) { min-height: 44px; }
  body:has(#question:not([hidden])) .achievement-toast { --mobile-toast-top: calc(var(--mobile-hud-top) + 105px); }
+}
+
+@media (max-width: 360px) {
+ #journeyDialog #countPicker { margin-inline: 5px; }
+ .count-stop:last-child:not(:only-child) { width: 42px; white-space: normal; }
 }
